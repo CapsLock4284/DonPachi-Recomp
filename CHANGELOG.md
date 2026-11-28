@@ -6,6 +6,10 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.17.0 (2026-11-28)
+
 ### Added
 - **CRT CURVE** (GitHub issue #6): SETTINGS > GRAPHICS > CRT CURVE sets the CRT look's curve on its own: FLAT
   keeps the CRT's lines, phosphor stripes and glow on a flat screen; or 10% to 100%; AS CRT (the default) is the
@@ -14,11 +18,10 @@ notes). The release zip carries this file as `CHANGES.txt`.
   you, and the other again once it is let go, as a keyboard player expects (it used to stop the ship, as the
   arcade's wiring does). On by default; CONTROLS > OPPOSITE DIRS (LAST WINS or BOTH), or `last_direction_wins` in
   `donpachi.ini`.
-
 - **BACKGROUND DIM**: SETTINGS > GRAPHICS > BACKGROUND DIM darkens the stages' backgrounds, OFF or 10% to 70%, so
-  the bullets stand out more; the ships, bullets, items and the score stay as they are. A few big enemies are drawn as part
-  of the background, and dim with it. Also `background_dim` in
-  the ini. The picture only: the game, replays and the slowdown are the same. (from DoDonPachi Recomp's issue #4)
+  the bullets stand out more; the ships, bullets, items and the score stay as they are. A few big enemies are drawn
+  as part of the background, and dim with it. Also `background_dim` in `donpachi.ini`. The picture only: the game,
+  replays and the slowdown are the same. (from DoDonPachi Recomp's issue #4)
 
 ### Changed
 - **CRT as a percentage**: SETTINGS > GRAPHICS > CRT is OFF or 10% to 100% in steps of 10 (it was OFF, LIGHT

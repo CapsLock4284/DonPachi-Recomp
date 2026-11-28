@@ -29,7 +29,8 @@ full, so no label or value may run into another.
       DoDonPachi dim layers 0 and 1 (layer 2 is their text, and DoDonPachi's life bar frame; a few big enemies are
       background tiles and dim with it); ESP Ra.De. all three (its score and text are sprites). Checked on pictures
       of each at 50%; to try
-- [ ] A release of each game with them (DonPachi closes #6, DoDonPachi #3 and #4)
+- [x] A release of each game with them: DonPachi Recomp v0.17.0 (closes #6), DoDonPachi Recomp v0.8.0 (closes #3
+      and #4; with moopa's Mac build, #5), 28-11-2026. ESP Ra.De. Recomp's first release still to come
 
 ## Done
 

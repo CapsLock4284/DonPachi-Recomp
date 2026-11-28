@@ -21,9 +21,11 @@ full, so no label or value may run into another.
       in all three ports' read_keys (28-11-2026), to try
 - [x] DonPachi and DoDonPachi on the newest Cave68kSDK (with ESP Ra.De.'s VBLANK fix): their slowdown the same as
       before, every frame (DonPachi 200,000 VBLANKs, DoDonPachi 300,000 through both loops, old and new runtime)
-- [ ] **The backgrounds dimmed** (DoDonPachi Recomp #4, Chvddling): GRAPHICS > BACKGROUND DIM, the background layers
-      darkened by steps (0% to about 70%), the sprites (bullets, ships) and the text left as they are, for the
-      bullets' sake
+- [x] **The backgrounds dimmed** (DoDonPachi Recomp #4, Chvddling): GRAPHICS > BACKGROUND DIM, OFF or 10-70%
+      (Cave68kSDK video_set_dim, 28-11-2026): the layers darkened before the sprites go over them. DonPachi and
+      DoDonPachi dim layers 0 and 1 (layer 2 is their text, and DoDonPachi's life bar frame; a few big enemies are
+      background tiles and dim with it); ESP Ra.De. all three (its score and text are sprites). Checked on pictures
+      of each at 50%; to try
 - [ ] A release of each game with them (DonPachi closes #6, DoDonPachi #3 and #4)
 
 ## Done

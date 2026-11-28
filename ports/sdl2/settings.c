@@ -121,7 +121,8 @@ void settings_defaults(settings *s)
 	s->smooth = false;
 	s->scanlines = 0;
 	s->crt = 0;
-	s->crt_curve = -1;    /* (the curve of the CRT level chosen, as before the setting) */
+	s->crt_curve = -1;
+	s->background_dim = 0;    /* (the curve of the CRT level chosen, as before the setting) */
 	s->filter = SCALER_OFF;
 	s->filter_layers = false;
 	s->show_fps = false;
@@ -364,6 +365,8 @@ static bool take(settings *s, const char *section, const char *name, char *value
 			return parse_bool(value, &s->filter_layers);
 		if (!SDL_strcasecmp(name, "show_fps"))
 			return parse_bool(value, &s->show_fps);
+		if (!SDL_strcasecmp(name, "background_dim"))
+			return parse_int(value, 0, 70, &s->background_dim);
 		if (!SDL_strcasecmp(name, "crt_curve"))
 			return (s->crt_curve = name_of(value, settings_crt_curve_names, 4) - 1) >= -1 || (s->crt_curve = -1, false);
 		if (!SDL_strcasecmp(name, "crt"))
@@ -708,6 +711,8 @@ const char *settings_save(const settings *s, const char *path)
 	fputs("; as_crt, off, light or full: the CRT look's curve on its own (off: a flat screen with the look's lines,\n"
 		"; stripes and glow); as_crt, the curve of the crt level above\n", file);
 	fprintf(file, "crt_curve = %s\n", settings_crt_curve_names[s->crt_curve + 1]);
+	fputs("; 0-70: the stages' backgrounds dimmed by this much (%), the ships, bullets and the score as they are\n", file);
+	fprintf(file, "background_dim = %d\n", s->background_dim);
 	fputs("; off, scale2x, scale3x, xbr2x, xbr3x, xbr4x or mmpx: a pixel-art scaler, smoothing the picture's edges while\n"
 		"; keeping it sharp (not with the CRT look)\n", file);
 	fprintf(file, "filter = %s\n", scaler_key(s->filter));

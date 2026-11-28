@@ -556,6 +556,7 @@ static void draw_picture(void)
 {
 	const Uint64 began = SDL_GetPerformanceCounter();
 
+	video_set_dim(options.background_dim, 0x3u /* (layers 0 and 1: layer 2 is the text) */);    /* (GRAPHICS > BACKGROUND DIM) */
 	/* (GRAPHICS > BY LAYER with a filter that can: the same picture, its layers and sprites kept apart too) */
 	if (options.filter_layers && scaler_by_layer(options.filter) && options.crt == CRT_OFF)
 		layer_filter_draw(frame, picture);

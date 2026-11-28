@@ -15,6 +15,11 @@ notes). The release zip carries this file as `CHANGES.txt`.
   arcade's wiring does). On by default; CONTROLS > OPPOSITE DIRS (LAST WINS or BOTH), or `last_direction_wins` in
   `donpachi.ini`.
 
+- **BACKGROUND DIM**: SETTINGS > GRAPHICS > BACKGROUND DIM darkens the stages' backgrounds, OFF or 10% to 70%, so
+  the bullets stand out more; the ships, bullets, items and the score stay as they are. A few big enemies are drawn as part
+  of the background, and dim with it. Also `background_dim` in
+  the ini. The picture only: the game, replays and the slowdown are the same. (from DoDonPachi Recomp's issue #4)
+
 ### Changed
 - **The menus' entries fit their pages**: a page with more entries than fit puts them a little closer together, so
   none runs into the hints at the foot (the GRAPHICS and CONTROLS pages did), and a label too long for its value

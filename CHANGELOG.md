@@ -6,7 +6,15 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **CRT CURVE** (GitHub issue #6): SETTINGS > GRAPHICS > CRT CURVE sets the CRT look's curve on its own: FLAT
+  keeps the CRT's lines, phosphor stripes and glow on a flat screen; LIGHT or FULL; AS CRT (the default) is the
+  curve of the CRT level chosen, as before. Also `crt_curve` in `donpachi.ini`.
+
+### Changed
+- **The menus' entries fit their pages**: a page with more entries than fit puts them a little closer together, so
+  none runs into the hints at the foot (the GRAPHICS and CONTROLS pages did), and a label too long for its value
+  is cut short rather than running into it.
 
 ## v0.16.0 (2026-11-28)
 

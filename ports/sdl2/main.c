@@ -839,6 +839,7 @@ static void show_picture(const uint32_t *pixels)
 	unturned.x = cx - unturned.w / 2.0f;
 	unturned.y = cy - unturned.h / 2.0f;
 	/* the arcade monitor's look (crt.c), when it is on and the renderer can: its own lines, not the scanlines */
+	crt_set_curve(options.crt_curve < 0 ? CRT_CURVE_AS_LEVEL : options.crt_curve);
 	if (options.crt != CRT_OFF && crt_draw(renderer, texture, pixels, unturned,
 			options.rotate == ROTATE_RIGHT ? 90 : options.rotate == ROTATE_LEFT ? 270 : 0, options.crt))
 	{

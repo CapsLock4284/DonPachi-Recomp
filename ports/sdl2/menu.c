@@ -108,6 +108,7 @@ enum
 	ITEM_A_CONTINUE, ITEM_A_CONTINUE_COST, ITEM_A_LIVES, ITEM_A_EXTEND, ITEM_A_COIN_A, ITEM_A_COIN_B,
 	ITEM_A_DEMO_SOUND,            /* its entries: arcade_settings[item - ITEM_A_CONTINUE] */
 	ITEM_MONITOR,                 /* the monitor the game is on (settings.monitor) */
+	ITEM_CRT_CURVE,               /* the CRT look's curve on its own (crt_set_curve; GitHub issue #6) */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
 	ITEM_ACTION = 100,            /* + an action: a player's key and button for it */
@@ -366,7 +367,8 @@ static void build_items(void)
 	}
 	else if (page == PAGE_GRAPHICS)
 	{
-		static const int graphics_items[] = { ITEM_SCALING, ITEM_SMOOTH, ITEM_FILTER, ITEM_FILTER_LAYERS, ITEM_SCANLINES, ITEM_CRT, ITEM_VSYNC, ITEM_RENDERER, ITEM_FPS, ITEM_ROTATE,
+		static const int graphics_items[] = { ITEM_SCALING, ITEM_SMOOTH, ITEM_FILTER, ITEM_FILTER_LAYERS, ITEM_SCANLINES, ITEM_CRT,
+			ITEM_CRT_CURVE, ITEM_VSYNC, ITEM_RENDERER, ITEM_FPS, ITEM_ROTATE,
 			ITEM_PANELS, ITEM_SCALE, ITEM_FULLSCREEN, ITEM_MONITOR, ITEM_BACK };
 
 		for (size_t index = 0; index < sizeof(graphics_items) / sizeof(graphics_items[0]); index++)
@@ -696,6 +698,9 @@ static void change(int item, int step, bool wrap)
 		break;
 	case ITEM_CRT:
 		in_use->crt = file->crt = cycle(in_use->crt, 3, step, wrap);
+		break;
+	case ITEM_CRT_CURVE:
+		in_use->crt_curve = file->crt_curve = cycle(in_use->crt_curve + 1, 4, step, wrap) - 1;
 		break;
 	case ITEM_STATE_SLOT:
 		if (host.state_slot)
@@ -1258,6 +1263,9 @@ static const char *item_help(int item)
 	case ITEM_CRT:
 		return "THE ARCADE MONITOR'S LOOK: A CURVED SCREEN, ITS LINES, PHOSPHOR STRIPES AND GLOW. LIGHT OR FULL. "
 			"IT HAS ITS OWN LINES (SCANLINES IS LEFT ASIDE). BEST IN FULL SCREEN.";
+	case ITEM_CRT_CURVE:
+		return "THE CRT LOOK'S CURVE ON ITS OWN: FLAT KEEPS ITS LINES, STRIPES AND GLOW ON A FLAT SCREEN. AS CRT: THE "
+			"CURVE OF THE CRT LEVEL CHOSEN.";
 	case ITEM_VSYNC:
 		return "SHOWS EACH PICTURE IN STEP WITH YOUR SCREEN: NO TEARING, MAYBE A LITTLE MORE LAG.";
 	case ITEM_FPS:
@@ -1820,7 +1828,7 @@ static const char *item_label(int item)
 		"FILTER", "AUTOBOMB", "RENDERER", "UPDATE", "YES, UPDATE", "NOT NOW", "CHECK FOR UPDATES", "SOUND", "MUSIC",
 		"EFFECTS", "VOICES", "BULLETS HITBOX", "BY LAYER", "FPS METER", "C AUTO FIRE",
 		"ARCADE SETTINGS", "CONTINUE", "CONTINUE COST", "LIVES", "EXTEND", "COIN A", "COIN B", "DEMO SOUND",
-		"MONITOR"
+		"MONITOR", "CRT CURVE"
 	};
 
 	if (is_hotkey_item(item))
@@ -2017,6 +2025,13 @@ static void item_value(int item, char *out, size_t size)
 	case ITEM_CRT:
 		snprintf(out, size, "%s", settings_crt_names[s->crt]);
 		break;
+	case ITEM_CRT_CURVE:
+	{
+		static const char *const shown[4] = { "AS CRT", "FLAT", "LIGHT", "FULL" };
+
+		snprintf(out, size, "%s", shown[s->crt_curve + 1]);
+		break;
+	}
 	case ITEM_STATE_SLOT:
 		if (host.state_slot)
 		{
@@ -2111,6 +2126,16 @@ static void draw_front(uint32_t *out)
 		snprintf(version, sizeof(version), "V%s", DONPACHI_VERSION);
 		put_text_y(out, COLUMNS - (int)strlen(version) - 1, PICTURE_H - 12, version, 0x64647Eu);
 	}
+}
+
+/* A gap above the entry at 'index' of the page's list (a group's first: QUIT, MAIN MENU, SCALE, SAVE STATE, ...) */
+static bool gap_before(int index)
+{
+	return (items[index] == ITEM_QUIT && !(index > 0 && items[index - 1] == ITEM_MAIN_MENU))
+		|| items[index] == ITEM_MAIN_MENU || (index > 0 && items[index - 1] == ITEM_TRAINING_MENU)
+		|| items[index] == ITEM_FAST_FORWARD_KEY || items[index] == ITEM_DEADZONE
+		|| (items[index] == ITEM_BACK && page != PAGE_CONTROLS) || items[index] == ITEM_SCALE
+		|| items[index] == ITEM_SAVE_STATE || items[index] == ITEM_GAME || items[index] == ITEM_T_START;
 }
 
 /* The two lines of hints at the panel's foot, 11 pixels apart (8 let the arrows' tails touch the line below) */
@@ -2511,14 +2536,34 @@ void menu_draw(const uint32_t *game, uint32_t *out)
 		put_centre(out, PANEL_TOP + 2, "KEY / GAMEPAD", GREY);
 	}
 	{
-		/* the entries, in pixel lines: 16 apart, the controls page's 12 (it has 16 of them) */
-		const int step = page == PAGE_CONTROLS ? 12 : page == PAGE_MAIN && !front ? (item_count > 13 ? 14 : 15)
-			: page == PAGE_GAME ? 11 : page == PAGE_GRAPHICS ? 14 : 16;    /* (the game options: their note under them as
-			   well, above the hints; the graphics page's 13 entries) */
+		/* the entries, in pixel lines: 16 apart, the controls page's 12 (it has 16 of them); closer together when a
+		   page has more than fit above its foot (its note or message, then the hints): no entry runs into another,
+		   nor into what is under them */
+		const int preferred = page == PAGE_CONTROLS ? 12 : page == PAGE_MAIN && !front ? (item_count > 13 ? 14 : 15)
+			: page == PAGE_GAME ? 11 : page == PAGE_GRAPHICS ? 14 : 16;
 		const int gap = page == PAGE_CONTROLS || (page == PAGE_MAIN && !front) ? 6 : 8;
 		int y = (PANEL_TOP + 4) * 8 + (page == PAGE_SAVE_REPLAY ? 32 : 0);    /* (the question above) */
 		int cheats_total = 0;
 		const int cheats_shown = page == PAGE_CHEATS ? cheats_first(&cheats_total) : 0;
+		int step = preferred;
+
+		if (page != PAGE_CHEATS && item_count > 1)
+		{
+			/* the room: from the first entry's line to 2 pixels above the foot's first line (the notes are 2 lines
+			   of 10 under the entries; the training page's message 1) */
+			const int foot = (PANEL_TOP + PANEL_ROWS - 3) * 8 - 2
+				- (page == PAGE_GAME || page == PAGE_ARCADE || page == PAGE_DEBUG ? 22
+				: page == PAGE_TRAINING ? 12 : 0);
+			int gaps = 0;
+
+			for (int index = 0; index < item_count; index++)
+				gaps += gap_before(index) ? gap : 0;
+			/* the last entry's 8 pixel lines under its line: (item_count - 1) steps, then 8 */
+			if (y + gaps + (item_count - 1) * step + 8 > foot)
+				step = (foot - y - gaps - 8) / (item_count - 1);
+			if (step < 10)
+				step = 10;    /* (the font's 8 lines and 2 between: no page has so many) */
+		}
 
 		for (int index = 0; index < item_count; index++)
 		{
@@ -2529,18 +2574,26 @@ void menu_draw(const uint32_t *game, uint32_t *out)
 					&& (index < cheats_shown || index >= cheats_shown + CHEAT_ROWS))
 				continue;    /* (scrolled out of the list) */
 
-			if ((items[index] == ITEM_QUIT && !(index > 0 && items[index - 1] == ITEM_MAIN_MENU))
-					|| items[index] == ITEM_MAIN_MENU || (index > 0 && items[index - 1] == ITEM_TRAINING_MENU)
-					|| items[index] == ITEM_FAST_FORWARD_KEY || items[index] == ITEM_DEADZONE
-					|| (items[index] == ITEM_BACK && page != PAGE_CONTROLS) || items[index] == ITEM_SCALE
-					|| items[index] == ITEM_SAVE_STATE || items[index] == ITEM_GAME || items[index] == ITEM_T_START)
+			if (gap_before(index))
 				y += gap;    /* (a gap before them) */
 			if (chosen)
 				put_char_y(out, PANEL_LEFT + 1, y, '>', GOLD);
-			put_text_y(out, PANEL_LEFT + 3, y, item_label(items[index]), chosen ? GOLD : WHITE);
 			item_value(items[index], value, sizeof(value));
 			if (chosen && capture >= 0)
 				snprintf(value, sizeof(value), "PRESS...");
+			{
+				/* the label, cut short (with a '.') where it would run into its value: a space between them */
+				char label[48];
+				const int room = (PANEL_RIGHT - 1) - (PANEL_LEFT + 3) + 1 - (value[0] ? (int)strlen(value) + 1 : 0);
+
+				snprintf(label, sizeof(label), "%s", item_label(items[index]));
+				if (room > 1 && (int)strlen(label) > room)
+				{
+					label[room - 1] = '.';
+					label[room] = '\0';
+				}
+				put_text_y(out, PANEL_LEFT + 3, y, label, chosen ? GOLD : WHITE);
+			}
 			put_right_y(out, PANEL_RIGHT - 1, y, value, chosen ? CYAN : GREY);
 			y += step;
 		}

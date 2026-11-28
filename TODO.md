@@ -2,6 +2,23 @@
 
 The plan, roughly in order. Tick items off (`[x]`) as they are done.
 
+## Players' requests (GitHub issues, 28-11-2026: first on the list)
+
+In this order; each goes to all three games (DonPachi, DoDonPachi, ESP Ra.De.): the CRT and the background dimming
+in Cave68kSDK's port kit and drawing, the inputs in each port. New menu entries kept short: the menus are getting
+full, so no label or value may run into another.
+
+- [ ] **The CRT's curve on its own** (DonPachi Recomp #6, Saul-Santana): GRAPHICS > CRT CURVE (OFF, LIGHT, FULL)
+      beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its CRT level
+      has now (Cave68kSDK `port/crt.c`)
+- [ ] **The last direction pressed wins** (DoDonPachi Recomp #3, Chvddling): left and right held together, the one
+      pressed last counts (the other again when it is let go), the same for up and down; keys and gamepads; on by
+      default, a setting to turn it off (the board's own way: both sent)
+- [ ] **The backgrounds dimmed** (DoDonPachi Recomp #4, Chvddling): GRAPHICS > BACKGROUND DIM, the background layers
+      darkened by steps (0% to about 70%), the sprites (bullets, ships) and the text left as they are, for the
+      bullets' sake
+- [ ] A release of each game with them (DonPachi closes #6, DoDonPachi #3 and #4)
+
 ## Done
 
 - [x] Decompile the 68000 program (`tools/decompile.py`, `tools/call_tables.py`) and run it on the board model (`runtime/`)

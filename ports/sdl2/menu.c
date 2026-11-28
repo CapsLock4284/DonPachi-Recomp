@@ -703,10 +703,15 @@ static void change(int item, int step, bool wrap)
 		in_use->scanlines = file->scanlines = cycle(in_use->scanlines, 4, step, wrap);
 		break;
 	case ITEM_CRT:
-		in_use->crt = file->crt = cycle(in_use->crt, 3, step, wrap);
+		/* (OFF, then 10% to 100% by 10: a percentage from the file in between goes to the next step) */
+		in_use->crt = file->crt = step > 0 ? (in_use->crt >= 100 ? (wrap ? 0 : 100) : (in_use->crt / 10 + 1) * 10)
+			: in_use->crt <= 0 ? (wrap ? 100 : 0) : (in_use->crt - 1) / 10 * 10;
 		break;
 	case ITEM_CRT_CURVE:
-		in_use->crt_curve = file->crt_curve = cycle(in_use->crt_curve + 1, 4, step, wrap) - 1;
+		/* (AS CRT, FLAT, then 10% to 100% by 10, as the CRT's) */
+		in_use->crt_curve = file->crt_curve = step > 0
+			? (in_use->crt_curve >= 100 ? (wrap ? -1 : 100) : in_use->crt_curve < 0 ? 0 : (in_use->crt_curve / 10 + 1) * 10)
+			: in_use->crt_curve < 0 ? (wrap ? 100 : -1) : in_use->crt_curve == 0 ? -1 : (in_use->crt_curve - 1) / 10 * 10;
 		break;
 	case ITEM_BG_DIM:
 		in_use->background_dim = file->background_dim = cycle(in_use->background_dim / 10, 8, step, wrap) * 10;
@@ -1270,14 +1275,14 @@ static const char *item_help(int item)
 	case ITEM_SCANLINES:
 		return "DARK LINES ACROSS THE PICTURE, AS ON AN ARCADE SCREEN.";
 	case ITEM_CRT:
-		return "THE ARCADE MONITOR'S LOOK: A CURVED SCREEN, ITS LINES, PHOSPHOR STRIPES AND GLOW. LIGHT OR FULL. "
-			"IT HAS ITS OWN LINES (SCANLINES IS LEFT ASIDE). BEST IN FULL SCREEN.";
+		return "THE ARCADE MONITOR'S LOOK: A CURVED SCREEN, ITS LINES, PHOSPHOR STRIPES AND GLOW, 10% TO 100% "
+			"(60% WAS LIGHT, 100% FULL). IT HAS ITS OWN LINES (SCANLINES IS LEFT ASIDE). BEST IN FULL SCREEN.";
 	case ITEM_BG_DIM:
 		return "THE STAGES' BACKGROUNDS DARKER, BY 10% STEPS UP TO 70%: THE BULLETS EASIER TO SEE. THE SHIPS, THE "
 			"BULLETS AND THE SCORE STAY AS THEY ARE. (A FEW BIG ENEMIES ARE PART OF THE BACKGROUND, AND DIM WITH IT.)";
 	case ITEM_CRT_CURVE:
-		return "THE CRT LOOK'S CURVE ON ITS OWN: FLAT KEEPS ITS LINES, STRIPES AND GLOW ON A FLAT SCREEN. AS CRT: THE "
-			"CURVE OF THE CRT LEVEL CHOSEN.";
+		return "THE CRT LOOK'S CURVE ON ITS OWN, 10% TO 100%: FLAT KEEPS ITS LINES, STRIPES AND GLOW ON A FLAT SCREEN. "
+			"AS CRT: THE CURVE OF THE CRT PERCENTAGE CHOSEN.";
 	case ITEM_VSYNC:
 		return "SHOWS EACH PICTURE IN STEP WITH YOUR SCREEN: NO TEARING, MAYBE A LITTLE MORE LAG.";
 	case ITEM_FPS:
@@ -2041,13 +2046,17 @@ static void item_value(int item, char *out, size_t size)
 		snprintf(out, size, "%s", settings_scanline_names[s->scanlines]);
 		break;
 	case ITEM_CRT:
-		snprintf(out, size, "%s", settings_crt_names[s->crt]);
+		if (s->crt > 0)
+			snprintf(out, size, "%d%%", s->crt);
+		else
+			snprintf(out, size, "OFF");
 		break;
 	case ITEM_CRT_CURVE:
 	{
-		static const char *const shown[4] = { "AS CRT", "FLAT", "LIGHT", "FULL" };
-
-		snprintf(out, size, "%s", shown[s->crt_curve + 1]);
+		if (s->crt_curve > 0)
+			snprintf(out, size, "%d%%", s->crt_curve);
+		else
+			snprintf(out, size, "%s", s->crt_curve == 0 ? "FLAT" : "AS CRT");
 		break;
 	}
 	case ITEM_BG_DIM:

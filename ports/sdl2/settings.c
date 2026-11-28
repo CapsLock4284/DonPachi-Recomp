@@ -29,8 +29,28 @@ static const char *const action_names[ACTIONS] = {
 
 const char *const settings_scaling_names[VIDEO_SCALINGS] = { "fit", "integer", "stretch" };
 const char *const settings_scanline_names[4] = { "off", "light", "medium", "heavy" };
-const char *const settings_crt_names[3] = { "off", "light", "full" };
-const char *const settings_crt_curve_names[4] = { "as_crt", "off", "light", "full" };
+/* The CRT look's and its curve's percentages from the file: a number (0-100), or the names they had before
+   (off, light, full: 0, 60, 100; the curve's as_crt -1, flat 0). False: not one of them */
+static bool parse_percent(const char *value, bool curve, int *out)
+{
+	static const struct { const char *name; int percent; } names[] = {
+		{ "off", 0 }, { "flat", 0 }, { "light", 60 }, { "full", 100 }, { "as_crt", -1 }
+	};
+	char *end;
+	long number;
+
+	for (size_t at = 0; at < sizeof(names) / sizeof(names[0]); at++)
+		if (!SDL_strcasecmp(value, names[at].name) && (curve || names[at].percent >= 0))
+		{
+			*out = names[at].percent;
+			return true;
+		}
+	number = strtol(value, &end, 10);
+	if (end == value || (*end && *end != '%') || number < 0 || number > 100)
+		return false;
+	*out = (int)number;
+	return true;
+}
 const char *const settings_rotate_names[ROTATIONS] = { "none", "right", "left" };
 const char *const settings_panel_names[PANEL_STYLES] = { "off", "classic", "gadgets" };
 const char *const settings_renderer_names[RENDERERS] = { "auto", "direct3d", "direct3d11", "direct3d12", "opengl",
@@ -368,9 +388,9 @@ static bool take(settings *s, const char *section, const char *name, char *value
 		if (!SDL_strcasecmp(name, "background_dim"))
 			return parse_int(value, 0, 70, &s->background_dim);
 		if (!SDL_strcasecmp(name, "crt_curve"))
-			return (s->crt_curve = name_of(value, settings_crt_curve_names, 4) - 1) >= -1 || (s->crt_curve = -1, false);
+			return parse_percent(value, true, &s->crt_curve) || (s->crt_curve = -1, false);
 		if (!SDL_strcasecmp(name, "crt"))
-			return (s->crt = name_of(value, settings_crt_names, 3)) >= 0 || (s->crt = 0, false);
+			return parse_percent(value, false, &s->crt) || (s->crt = 0, false);
 		if (!SDL_strcasecmp(name, "vsync"))
 			return parse_bool(value, &s->vsync);
 		if (!SDL_strcasecmp(name, "renderer"))
@@ -705,12 +725,18 @@ const char *settings_save(const settings *s, const char *path)
 	fputs("; off, light, medium or heavy: the arcade monitor's lines (it stands on its side in the cabinet, so they run\n"
 		"; up and down the picture)\n", file);
 	fprintf(file, "scanlines = %s\n", settings_scanline_names[s->scanlines]);
-	fputs("; off, light or full: the arcade monitor's look, a curved tube with its lines, phosphor stripes and glow (it\n"
-		"; has its own lines: the scanlines setting is left aside while it is on)\n", file);
-	fprintf(file, "crt = %s\n", settings_crt_names[s->crt]);
-	fputs("; as_crt, off, light or full: the CRT look's curve on its own (off: a flat screen with the look's lines,\n"
-		"; stripes and glow); as_crt, the curve of the crt level above\n", file);
-	fprintf(file, "crt_curve = %s\n", settings_crt_curve_names[s->crt_curve + 1]);
+	fputs("; 0-100 (%): the arcade monitor's look, a curved tube with its lines, phosphor stripes and glow, 0 off\n"
+		"; (60 was its old \"light\", 100 \"full\"; it has its own lines: the scanlines setting is left aside while it\n"
+		"; is on)\n", file);
+	fprintf(file, "crt = %d\n", s->crt);
+	fputs("; as_crt, flat, or 1-100 (%): the CRT look's curve on its own (flat: a flat screen with the look's lines,\n"
+		"; stripes and glow); as_crt, the curve of the crt percentage above\n", file);
+	if (s->crt_curve < 0)
+		fputs("crt_curve = as_crt\n", file);
+	else if (s->crt_curve == 0)
+		fputs("crt_curve = flat\n", file);
+	else
+		fprintf(file, "crt_curve = %d\n", s->crt_curve);
 	fputs("; 0-70: the stages' backgrounds dimmed by this much (%), the ships, bullets and the score as they are\n", file);
 	fprintf(file, "background_dim = %d\n", s->background_dim);
 	fputs("; off, scale2x, scale3x, xbr2x, xbr3x, xbr4x or mmpx: a pixel-art scaler, smoothing the picture's edges while\n"

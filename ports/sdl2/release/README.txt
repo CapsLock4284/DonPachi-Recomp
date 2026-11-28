@@ -88,7 +88,8 @@ FEATURES
     collected, score graph against the top score, stage progress and boss and
     mid-boss health
   - A CRT look (SETTINGS > GRAPHICS > CRT): a curved arcade screen with its
-    scanlines, phosphor stripes and glow
+    scanlines, phosphor stripes and glow, from 10% to 100%, with its curve set
+    on its own in CRT CURVE
   - Pixel-art filters (SETTINGS > GRAPHICS > FILTER): Scale2x, Scale3x, xBR 2x,
     3x and 4x, and MMPX, smoothing the picture's edges while keeping it sharp;
     BY LAYER runs it on each of the game's layers and its sprites on their own,

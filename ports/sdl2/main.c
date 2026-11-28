@@ -1013,8 +1013,8 @@ static void meter_log_open(void)
 	if (renderer)
 		SDL_GetRendererOutputSize(renderer, &out_w, &out_h);
 	fprintf(meter_log, "window %dx%d (drawn %dx%d)%s\n", w, h, out_w, out_h, options.fullscreen ? " full screen" : "");
-	fprintf(meter_log, "settings: vsync %s, crt %s, filter %s, scaling %s, smooth %s, scanlines %s, rotate %s, "
-		"input timing %s, slowdown %s, sound %s\n", options.vsync ? "on" : "off", settings_crt_names[options.crt],
+	fprintf(meter_log, "settings: vsync %s, crt %d%%, filter %s, scaling %s, smooth %s, scanlines %s, rotate %s, "
+		"input timing %s, slowdown %s, sound %s\n", options.vsync ? "on" : "off", options.crt,
 		scaler_key(options.filter), settings_scaling_names[options.scaling], options.smooth ? "on" : "off",
 		settings_scanline_names[options.scanlines & 3], settings_rotate_names[options.rotate],
 		options.arcade_timing ? "arcade" : "fast", options.slowdown ? "on" : "off", audio ? "on" : "off");

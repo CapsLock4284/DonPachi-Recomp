@@ -9,9 +9,12 @@ in Cave68kSDK's port kit and drawing, the inputs in each port. New menu entries 
 full, so no label or value may run into another.
 
 - [x] **The CRT's curve on its own** (DonPachi Recomp #6, Saul-Santana): GRAPHICS > CRT CURVE (AS CRT, FLAT,
-      LIGHT, FULL) beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its
+      then 10-100%) beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its
       CRT level has now (Cave68kSDK `port/crt.c`: crt_set_curve). DonPachi's tried and pushed by the owner
       (28-11-2026); DoDonPachi's and ESP Ra.De.'s the same code, to try
+- [x] **CRT and CRT CURVE as percentages** (the owner, 28-11-2026): CRT is OFF or 10-100% in steps of 10, CRT
+      CURVE AS CRT, FLAT or 10-100%; the ini takes any number from 0 to 100 (`light` and `full` still read, as 60
+      and 100%, the same look as before). Cave68kSDK `port/crt.c`: between the old looks, 60% LIGHT, 100% FULL; to try
 - [x] **The menus' entries fit their pages** (the owner: the menus getting full): a page with more entries than fit
       puts them closer together (never under 10 pixel lines apart), so none runs into the hints at the foot (the
       GRAPHICS and CONTROLS pages did), and a label too long for its value is cut short with a '.' (28-11-2026)

@@ -230,13 +230,38 @@ static void ignore_held_inputs(void)
 }
 
 /* The inputs from the keys and the gamepads held: active low */
+/* Left and right held together, or up and down: the one pressed last counts while both are held (the other again
+   once it is let go), as a keyboard player expects (DoDonPachi Recomp issue #3). Both pressed in the same frame:
+   neither wins, both go to the board as before. Off ([game] last_direction_wins false): the board gets both, as the
+   arcade's own wiring gives them (the game stops the ship). On the inputs as the board gets them: replays have it */
+static uint16_t last_direction(int player, uint16_t held)
+{
+	static uint16_t before[2], last[2];    /* last frame's, and the direction of each pair pressed last */
+	static const uint16_t pairs[2][2] = { { CAVE_LEFT, CAVE_RIGHT }, { CAVE_UP, CAVE_DOWN } };
+	const uint16_t pressed = (uint16_t)(held & ~before[player]);
+
+	before[player] = held;
+	for (int pair = 0; pair < 2; pair++)
+	{
+		const uint16_t a = pairs[pair][0], b = pairs[pair][1];
+
+		if ((pressed & a) && !(pressed & b))
+			last[player] = (uint16_t)((last[player] & ~b) | a);
+		else if ((pressed & b) && !(pressed & a))
+			last[player] = (uint16_t)((last[player] & ~a) | b);
+		if (options.last_direction_wins && (held & a) && (held & b) && (last[player] & (a | b)))
+			held = (uint16_t)(held & ~(a | b)) | (last[player] & (a | b));
+	}
+	return held;
+}
+
 static void read_keys(void)
 {
 	uint16_t pressed[2];
 
 	for (int player = 0; player < 2; player++)
 	{
-		const uint16_t held = held_inputs(player);
+		const uint16_t held = last_direction(player, held_inputs(player));
 
 		ignored[player] &= held;    /* (let go: seen again) */
 		pressed[player] = (uint16_t)(held & ~ignored[player]);

@@ -108,6 +108,7 @@ enum
 	ITEM_A_CONTINUE, ITEM_A_CONTINUE_COST, ITEM_A_LIVES, ITEM_A_EXTEND, ITEM_A_COIN_A, ITEM_A_COIN_B,
 	ITEM_A_DEMO_SOUND,            /* its entries: arcade_settings[item - ITEM_A_CONTINUE] */
 	ITEM_MONITOR,                 /* the monitor the game is on (settings.monitor) */
+	ITEM_OPPOSITE,                /* the controls': left and right held together, the last pressed wins (issue #3) */
 	ITEM_CRT_CURVE,               /* the CRT look's curve on its own (crt_set_curve; GitHub issue #6) */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
@@ -384,6 +385,7 @@ static void build_items(void)
 		items[item_count++] = ITEM_SLOT_PREVIOUS_KEY;
 		items[item_count++] = ITEM_SLOT_NEXT_KEY;
 		items[item_count++] = ITEM_DEADZONE;
+		items[item_count++] = ITEM_OPPOSITE;
 		items[item_count++] = ITEM_DEFAULTS;
 		items[item_count++] = ITEM_BACK;
 	}
@@ -674,6 +676,9 @@ static void change(int item, int step, bool wrap)
 	case ITEM_PANELS:
 		in_use->panels = file->panels = cycle(in_use->panels, PANEL_STYLES, step, wrap);
 		host.apply_window();    /* (the window widens for them) */
+		break;
+	case ITEM_OPPOSITE:
+		in_use->last_direction_wins = file->last_direction_wins = !in_use->last_direction_wins;
 		break;
 	case ITEM_DEADZONE:
 		in_use->stick_dead[player] = file->stick_dead[player] =
@@ -1278,6 +1283,9 @@ static const char *item_help(int item)
 		return "TURNS THE PICTURE FOR A SCREEN ON ITS SIDE (TATE).";
 	case ITEM_DEADZONE:
 		return "HOW FAR THE STICK MUST MOVE BEFORE IT COUNTS.";
+	case ITEM_OPPOSITE:
+		return "LEFT AND RIGHT (OR UP AND DOWN) HELD TOGETHER. LAST WINS: THE ONE PRESSED LAST MOVES YOU, THE OTHER AGAIN "
+			"WHEN IT IS LET GO. BOTH: AS THE ARCADE, WHICH STOPS YOU. BOTH PLAYERS.";
 	case ITEM_PANELS:
 		return "PANELS AT THE SIDES ON A WIDE SCREEN. CLASSIC: CHAIN, RANK, BEES, SCORE GRAPH, AREA AND BOSS HEALTH. "
 			"GADGETS: THE SAME AND MORE (THE AREAS AGAINST YOUR BEST, THE LAST POINTS SCORED, THE ACHIEVEMENTS NEAREST) "
@@ -1828,7 +1836,7 @@ static const char *item_label(int item)
 		"FILTER", "AUTOBOMB", "RENDERER", "UPDATE", "YES, UPDATE", "NOT NOW", "CHECK FOR UPDATES", "SOUND", "MUSIC",
 		"EFFECTS", "VOICES", "BULLETS HITBOX", "BY LAYER", "FPS METER", "C AUTO FIRE",
 		"ARCADE SETTINGS", "CONTINUE", "CONTINUE COST", "LIVES", "EXTEND", "COIN A", "COIN B", "DEMO SOUND",
-		"MONITOR", "CRT CURVE"
+		"MONITOR", "CRT CURVE", "OPPOSITE DIRS"
 	};
 
 	if (is_hotkey_item(item))
@@ -2004,6 +2012,9 @@ static void item_value(int item, char *out, size_t size)
 		break;
 	case ITEM_DEADZONE:
 		snprintf(out, size, "%d%%", s->stick_dead[player]);
+		break;
+	case ITEM_OPPOSITE:
+		snprintf(out, size, "%s", s->last_direction_wins ? "LAST WINS" : "BOTH");
 		break;
 	case ITEM_SCALING:
 		snprintf(out, size, "%s", settings_scaling_names[s->scaling]);

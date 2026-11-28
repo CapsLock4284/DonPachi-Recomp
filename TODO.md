@@ -8,12 +8,19 @@ In this order; each goes to all three games (DonPachi, DoDonPachi, ESP Ra.De.): 
 in Cave68kSDK's port kit and drawing, the inputs in each port. New menu entries kept short: the menus are getting
 full, so no label or value may run into another.
 
-- [ ] **The CRT's curve on its own** (DonPachi Recomp #6, Saul-Santana): GRAPHICS > CRT CURVE (OFF, LIGHT, FULL)
-      beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its CRT level
-      has now (Cave68kSDK `port/crt.c`)
-- [ ] **The last direction pressed wins** (DoDonPachi Recomp #3, Chvddling): left and right held together, the one
-      pressed last counts (the other again when it is let go), the same for up and down; keys and gamepads; on by
-      default, a setting to turn it off (the board's own way: both sent)
+- [x] **The CRT's curve on its own** (DonPachi Recomp #6, Saul-Santana): GRAPHICS > CRT CURVE (AS CRT, FLAT,
+      LIGHT, FULL) beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its
+      CRT level has now (Cave68kSDK `port/crt.c`: crt_set_curve). DonPachi's tried and pushed by the owner
+      (28-11-2026); DoDonPachi's and ESP Ra.De.'s the same code, to try
+- [x] **The menus' entries fit their pages** (the owner: the menus getting full): a page with more entries than fit
+      puts them closer together (never under 10 pixel lines apart), so none runs into the hints at the foot (the
+      GRAPHICS and CONTROLS pages did), and a label too long for its value is cut short with a '.' (28-11-2026)
+- [x] **The last direction pressed wins** (DoDonPachi Recomp #3, Chvddling): left and right held together, the one
+      pressed last counts (the other again when it is let go), the same for up and down; keys and gamepads together;
+      on by default, CONTROLS > OPPOSITE DIRS (LAST WINS / BOTH: the board's own way), [game] last_direction_wins;
+      in all three ports' read_keys (28-11-2026), to try
+- [x] DonPachi and DoDonPachi on the newest Cave68kSDK (with ESP Ra.De.'s VBLANK fix): their slowdown the same as
+      before, every frame (DonPachi 200,000 VBLANKs, DoDonPachi 300,000 through both loops, old and new runtime)
 - [ ] **The backgrounds dimmed** (DoDonPachi Recomp #4, Chvddling): GRAPHICS > BACKGROUND DIM, the background layers
       darkened by steps (0% to about 70%), the sprites (bullets, ships) and the text left as they are, for the
       bullets' sake

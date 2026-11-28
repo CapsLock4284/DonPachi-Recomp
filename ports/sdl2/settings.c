@@ -95,6 +95,7 @@ void settings_defaults(settings *s)
 	s->version = 0;
 	s->arcade_timing = false;
 	s->fast_forward_speed = 4;
+	s->last_direction_wins = true;
 	s->hitbox = false;
 	s->bullets = false;
 	s->save_high_scores = true;
@@ -291,6 +292,8 @@ static bool take(settings *s, const char *section, const char *name, char *value
 		}
 		if (!SDL_strcasecmp(name, "arcade_timing"))
 			return parse_bool(value, &s->arcade_timing);
+		if (!SDL_strcasecmp(name, "last_direction_wins"))
+			return parse_bool(value, &s->last_direction_wins);
 		if (!SDL_strcasecmp(name, "fast_forward_speed"))
 			return parse_int(value, 2, 16, &s->fast_forward_speed);
 		if (!SDL_strcasecmp(name, "hitbox"))
@@ -648,6 +651,9 @@ const char *settings_save(const settings *s, const char *path)
 	fprintf(file, "arcade_timing = %s\n", bool_text(s->arcade_timing));
 	fputs("; while the fast forward key or button is held ([hotkeys]): the game's frames a frame, 2 to 16\n", file);
 	fprintf(file, "fast_forward_speed = %d\n", s->fast_forward_speed);
+	fputs("; left and right held together (or up and down): true, the one pressed last counts, as on a keyboard\n"
+		"; or a pad's d-pad one would want; false, both go to the board as on the arcade's own wiring\n", file);
+	fprintf(file, "last_direction_wins = %s\n", bool_text(s->last_direction_wins));
 	fputs("; a white dot over each ship: its hitbox, the box the game tests bullets and enemies against\n", file);
 	fprintf(file, "hitbox = %s\n", bool_text(s->hitbox));
 	fputs("; the enemies' bullets' points shown (a white pixel in a green cross): a bullet hits a ship as its point comes\n"

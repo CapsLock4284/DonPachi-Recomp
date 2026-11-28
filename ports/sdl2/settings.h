@@ -136,6 +136,8 @@ typedef struct
 	pad_input hot_buttons[HOTKEYS][BINDINGS_MAX];
 	bool left_stick[2];         /* the left stick moves too */
 	int stick_dead[2];          /* how far it goes before it counts, in % */
+	bool last_direction_wins;   /* left and right (or up and down) held together: the one pressed last counts (the
+	                               board's own way, false: both, which the game takes as neither) */
 } settings;
 
 extern const uint16_t settings_action_bits[ACTIONS];

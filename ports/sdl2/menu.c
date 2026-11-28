@@ -108,8 +108,8 @@ enum
 	ITEM_A_CONTINUE, ITEM_A_CONTINUE_COST, ITEM_A_LIVES, ITEM_A_EXTEND, ITEM_A_COIN_A, ITEM_A_COIN_B,
 	ITEM_A_DEMO_SOUND,            /* its entries: arcade_settings[item - ITEM_A_CONTINUE] */
 	ITEM_MONITOR,                 /* the monitor the game is on (settings.monitor) */
-	ITEM_OPPOSITE,                /* the controls': left and right held together, the last pressed wins (issue #3) */
 	ITEM_CRT_CURVE,               /* the CRT look's curve on its own (crt_set_curve; GitHub issue #6) */
+	ITEM_OPPOSITE,                /* the controls': left and right held together, the last pressed wins (issue #3) */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
 	ITEM_ACTION = 100,            /* + an action: a player's key and button for it */

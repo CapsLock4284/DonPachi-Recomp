@@ -29,6 +29,40 @@ void pads_load_mappings(const char *folder)
 }
 
 /* the device's kind as SDL tells it, for the log */
+/* a name with one of these words in it, any case: a drawing tablet, pen or touchpad, whose axes are the pen's place
+   (resting at one end when the pen is away) and would move the menus by themselves (DoDonPachi Recomp issue #6: a
+   Wacom Bamboo Pad on Linux) */
+static bool not_a_pad(const char *name)
+{
+	static const char *const words[] = { "wacom", "huion", "xp-pen", "tablet", "stylus", "digitizer", "touchpad", "trackpad", " pen" };
+
+	if (!name)
+		return false;
+	for (size_t word = 0; word < sizeof(words) / sizeof(words[0]); word++)
+		for (const char *at = name; *at; at++)
+		{
+			size_t i = 0;
+
+			while (words[word][i] && at[i] && (at[i] | 0x20) == words[word][i])
+				i++;
+			if (!words[word][i])
+				return true;
+		}
+	return false;
+}
+
+/* a joystick read as it is: its axis's value from where it rests when it was opened, so an axis resting at one end
+   (a trigger, or a tablet's) isn't read as held all the time */
+static int axis_moved(SDL_Joystick *joy, int axis)
+{
+	Sint16 rest = 0;
+	const int value = SDL_JoystickGetAxis(joy, axis);
+
+	if (!SDL_JoystickGetAxisInitialState(joy, axis, &rest) || abs((int)rest) < AXIS_HALF)
+		return value;
+	return 0;    /* (resting at one end: not a stick) */
+}
+
 static const char *type_name(SDL_GameControllerType type)
 {
 	switch (type)
@@ -72,9 +106,14 @@ bool pads_added(pad_device players[2], int device_index)
 		}
 		else
 		{
-			SDL_Joystick *const joy = SDL_JoystickOpen(device_index);
+			SDL_Joystick *joy;
 
-			if (!joy)
+			if (not_a_pad(name))
+			{
+				fprintf(stderr, "joystick \"%s\" (%s): left alone (a tablet, pen or touchpad, by its name)\n", name, guid);
+				return false;
+			}
+			if ((joy = SDL_JoystickOpen(device_index)) == NULL)
 			{
 				fprintf(stderr, "joystick \"%s\" (%s): %s\n", name ? name : "?", guid, SDL_GetError());
 				return false;
@@ -222,8 +261,8 @@ uint16_t pads_board_inputs(const pad_device *device, const pad_input bindings[AC
 		}
 		if (left_stick && SDL_JoystickNumAxes(device->joy) >= 2)
 		{
-			x = SDL_JoystickGetAxis(device->joy, 0);
-			y = SDL_JoystickGetAxis(device->joy, 1);
+			x = axis_moved(device->joy, 0);
+			y = axis_moved(device->joy, 1);
 		}
 	}
 	if (x < -dead)
@@ -261,8 +300,8 @@ int pads_direction(const pad_device *device, int dead)
 			hat = SDL_JoystickGetHat(device->joy, 0);
 		if (SDL_JoystickNumAxes(device->joy) >= 2)
 		{
-			x = SDL_JoystickGetAxis(device->joy, 0);
-			y = SDL_JoystickGetAxis(device->joy, 1);
+			x = axis_moved(device->joy, 0);
+			y = axis_moved(device->joy, 1);
 		}
 	}
 	if ((hat & SDL_HAT_UP) || y < -dead)

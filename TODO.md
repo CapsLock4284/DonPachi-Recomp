@@ -33,9 +33,22 @@ full, so no label or value may run into another.
       axes resting at one end, the menus cycling): pads.c leaves alone a device named as a tablet, pen or touchpad
       (wacom, huion, xp-pen, tablet, stylus, digitizer, touchpad, trackpad, " pen"), and a joystick read as it is
       has an axis resting at one end (SDL_JoystickGetAxisInitialState) not read as held. All three ports (28-11-2026);
-      to be tried by the player
+      confirmed fixed by rncar (01-12-2026)
 - [x] A release of each game with them: DonPachi Recomp v0.17.0 (closes #6), DoDonPachi Recomp v0.8.0 (closes #3
       and #4; with moopa's Mac build, #5), 28-11-2026. ESP Ra.De. Recomp's first release still to come
+- [x] **The bees back when training is retried** (DoDonPachi Recomp #8, rncar): RETRY TRAINING (and RETRY ON MISS) put
+      the place's save state back, the game's bees with it, but the side panels kept counting the bees taken before
+      (and a score falling back to 0 read as a continue). widgets_retried() begins the panels' run again from the
+      place, the session's games and credits left as they are. Checked (headless: three bees taken, retried: 3 on
+      the panel before, 0 after), 02-12-2026. DoDonPachi only (DonPachi's retry already puts its panels back with the place)
+- [ ] **Save states: more slots, names, and in training** (DoDonPachi Recomp #7, Chvddling): more than 5 slots, a
+      name for each (a way to type one in the menus), and save states in a training game (see why they're off
+      there first: training's own place and its retry are a save state too). All three games
+- [ ] **The PS1/Saturn HQ soundtrack** (DonPachi Recomp #8, BPzeBanshee): an option (off by default) playing the
+      home versions' soundtrack in place of the arcade's music, from the .zip of .wavs the community shares (as Final
+      Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file
+      instead, the game itself untouched. The player's own files, never in the repo. DoDonPachi too, if its home
+      versions' music is shared the same way
 
 ## Done
 

@@ -41,14 +41,38 @@ full, so no label or value may run into another.
       (and a score falling back to 0 read as a continue). widgets_retried() begins the panels' run again from the
       place, the session's games and credits left as they are. Checked (headless: three bees taken, retried: 3 on
       the panel before, 0 after), 02-12-2026. DoDonPachi only (DonPachi's retry already puts its panels back with the place)
-- [ ] **Save states: more slots, names, and in training** (DoDonPachi Recomp #7, Chvddling): more than 5 slots, a
-      name for each (a way to type one in the menus), and save states in a training game (see why they're off
-      there first: training's own place and its retry are a save state too). All three games
+- [x] **Save states: more slots, names, and in training** (DoDonPachi Recomp #7, Chvddling; the owner: "rather large,
+      some people like to have a bunch"): DoDonPachi's done, 02-12-2026: 100 slots (STATE_SLOTS; a used one about
+      0.3 MB, still in memory only: a state holds the running program's stack, no good in another run); OPTIONS >
+      STATE SLOT (A) lists them (SAVE STATES, 15 at a time), each slot's page SAVE HERE, LOAD, RENAME, DELETE with
+      what it holds; a name made from the game ("TR 2-3 TYPE-A LASER"), RENAME typed (SDL_TEXTINPUT) or picked
+      letter by letter (up / down, the font's characters), 20 at most, kept when saved over; a training game's
+      options have SAVE / LOAD STATE and STATE SLOT, a state saved in training loading as a training game with its
+      own place (refcounted kept_place). The menu's pages checked headless (pictures). To try in the game
+- [ ] The same save states in DonPachi Recomp and ESP Ra.De. Recomp, once tried in DoDonPachi
 - [ ] **The PS1/Saturn HQ soundtrack** (DonPachi Recomp #8, BPzeBanshee): an option (off by default) playing the
       home versions' soundtrack in place of the arcade's music, from the .zip of .wavs the community shares (as Final
       Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file
       instead, the game itself untouched. The player's own files, never in the repo. DoDonPachi too, if its home
       versions' music is shared the same way
+      Found, 02-12-2026 (tests/harness/music_log: the arcade's music pieces as the game starts them, PCM=FILE its
+      music alone, MORTAL=1 a game lost, the continue and name entry):
+      - The arcade plays a song as pieces on OKI #0, voice 0, one after another (3-30 s each, 27 of them), looped by
+        the program: a song is known by its first piece (its start in the chip's 256 KB and the NMK112 bank).
+      - The Final Burn pack (14 WAVs, "02 - Sortie Instruction" to "15 - Chase in the Dark") is the Saturn disc's
+        audio tracks 02-15 exactly (each from its INDEX 01: the 2 s pregap off). The PSX disc has the same songs in
+        the same order, a different mix (lined up, half the sound differs; ~0.85 as loud, a little shorter), and
+        another track 15 (252 s). Each disc needs its own offsets and loop points; the song-to-track map is the same.
+      - Matched by their notes (chroma, the arcade's against each track): stage 1/6 = 03 (from 0.5 s), 2/7 = 04 (from
+        32.6 s), 3/8 = 05, 4/9 = 06 (1.9 s), 5/10 = 07, boss = 08 (1.9 s), stage clear = 09, between the loops = 10,
+        2-5's last boss lead-in = 11 (from 32.9 s), last boss = 12 (3.8 s), ending = 13 (both its parts), continue and
+        name entry = 14. Not on the CD: the ship select's 4.7 s piece. Not the arcade's: 02, 15. No music in the
+        attract mode.
+      - Loops (Saturn): each looped track plays twice and fades; its two passes are not the same samples (played
+        again, not copied), so a loop needs a short crossfade. Loop lengths by onsets: 03 75.33 s, 04 58.595, 05
+        56.219, 06 45.694, 07 56.948, 08 64.257, 11 15.787, 12 16.662, 14 17.140 (09, 10, 13 once).
+      Next: the loop starts, the player's files read (WAV/FLAC folder, the Final Burn .zip, bin/cue, CHD with
+      libchdr), the mapping file per disc, the option, and the PSX disc's numbers
 
 ## Done
 

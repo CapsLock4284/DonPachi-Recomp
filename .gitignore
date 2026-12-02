@@ -25,3 +25,5 @@ symbols - Copy*.txt
 *.inp
 /mamereplay/
 /CLAUDE.md
+# the home versions' music, the player's own (never committed)
+/music/

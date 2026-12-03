@@ -18,11 +18,12 @@
 
 #define SILENT_FRAMES 20        /* the music chip's voice 0 quiet this long: the song has ended (between two of its
                                    pieces it is quiet one frame) */
+#define GAME_MODE     0x1018ECu /* the game's mode: 0xB the ship select */
 
 enum
 {
 	SONG_STAGE_1, SONG_STAGE_2, SONG_STAGE_3, SONG_STAGE_4, SONG_STAGE_5, SONG_BOSS, SONG_STAGE_CLEAR,
-	SONG_BETWEEN_LOOPS, SONG_LAST_BOSS_LEAD, SONG_LAST_BOSS, SONG_ENDING, SONG_NAME_ENTRY, SONGS
+	SONG_BETWEEN_LOOPS, SONG_LAST_BOSS_LEAD, SONG_LAST_BOSS, SONG_ENDING, SONG_NAME_ENTRY, SONG_SHIP_SELECT, SONGS
 };
 
 /* the pieces: their sample's start in the chip's 256 KB, the NMK112's bank it was in, and their song */
@@ -49,6 +50,7 @@ static const struct
 	{ 0x20000, 0x1E, SONG_ENDING }, { 0x279DD, 0x1A, SONG_ENDING },
 	{ 0x20000, 0x14, SONG_NAME_ENTRY }, { 0x22184, 0x14, SONG_NAME_ENTRY }, { 0x264C9, 0x14, SONG_NAME_ENTRY },
 	{ 0x2EAAA, 0x14, SONG_NAME_ENTRY },
+	{ 0x30481, 0x13, SONG_SHIP_SELECT },
 };
 
 enum { DISC_SATURN, DISC_PLAYSTATION, DISCS };
@@ -69,6 +71,8 @@ static const hq_song songs[DISCS][SONGS] = {
 		{ 12, 3.80f, 3.80f, 27.127f },     /* Pressure: the last boss */
 		{ 13, 0.45f, 0.0f, 0.0f },         /* My Duty is Done: the ending */
 		{ 14, 0.47f, 2.70f, 54.121f },     /* Eternal Soldier: the continue and the name entry */
+		{ 2, 0.45f, 2.00f, 25.680f },      /* Sortie Instruction: the ship select, as the home versions have it
+		                                      (the arcade's own 4.7 s piece isn't it: held for the whole select) */
 	},
 	{   /* the PlayStation's: the same songs, another mix, each about 0.4 s earlier in its track */
 		{ 3, 0.11f, 7.83f, 82.631f },
@@ -83,6 +87,7 @@ static const hq_song songs[DISCS][SONGS] = {
 		{ 12, 3.39f, 3.39f, 26.717f },
 		{ 13, 0.10f, 0.0f, 0.0f },
 		{ 14, 0.01f, 2.24f, 53.661f },
+		{ 2, 0.10f, 2.00f, 25.681f },
 	},
 };
 
@@ -175,8 +180,10 @@ void hq_songs_frame(bool on)
 		was_playing = true;
 		quiet = 0;
 	}
-	else if (was_playing && ++quiet >= SILENT_FRAMES)
+	else if (was_playing && ++quiet >= SILENT_FRAMES
+			&& !(song_now == SONG_SHIP_SELECT && cave_work_ram_byte(GAME_MODE + 1u)[0] == 0xBu))
 	{
+		/* (the ship select's song goes on while the select is up: the arcade's piece is shorter) */
 		/* the song over (or stopped: a stage's end, a reset) */
 		hq_music_play(NULL);
 		song_now = -1;

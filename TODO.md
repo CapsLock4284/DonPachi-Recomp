@@ -66,7 +66,8 @@ full, so no label or value may run into another.
       - Matched by their notes (chroma, the arcade's against each track): stage 1/6 = 03 (from 0.5 s), 2/7 = 04 (from
         32.6 s), 3/8 = 05, 4/9 = 06 (1.9 s), 5/10 = 07, boss = 08 (1.9 s), stage clear = 09, between the loops = 10,
         2-5's last boss lead-in = 11 (from 32.9 s), last boss = 12 (3.8 s), ending = 13 (both its parts), continue and
-        name entry = 14. Not on the CD: the ship select's 4.7 s piece. Not the arcade's: 02, 15. No music in the
+        name entry = 14. The ship select: 02 (the owner: the home versions play it there; held while the select is up,
+        loop 2.0 -> 25.68 s). Not the arcade's: 15. No music in the
         attract mode.
       - Loops (Saturn): each looped track plays twice and fades; its two passes are not the same samples (played
         again, not copied), so a loop needs a short crossfade. Loop lengths by onsets: 03 75.33 s, 04 58.595, 05
@@ -83,6 +84,14 @@ full, so no label or value may run into another.
       loop), cd_audio on the Final Burn .zip, its WAVs, both discs' .cue (as files and as a folder), and libchdr
       built inside a CMake project. To do: a real .chd tried (none here: chdman's), the owner's listening
       (build/hq_music_listen.wav), DoDonPachi's Saturn and PlayStation discs the same way
+      EXTRACT MUSIC (the owner, 02-12-2026: FLAC files chosen over a CHD, the disc dropped on the window):
+      runtime/port/flac_write.c (own encoder: 4096-sample blocks, the smallest of L/R, L/S, S/R, M/S, fixed orders
+      0-4, Rice partitions 0-6; checked lossless against dr_flac on every Saturn track: 56-65% of the audio,
+      ~0.9 s for a 3-minute track), runtime/port/music_extract.c (a thread; "Track NN.flac", written to .part and
+      renamed); SOUND > EXTRACT MUSIC's page (drop the .cue/.chd/.zip, progress, the result); cd_audio takes a
+      folder's own tracks before a disc in it. The Saturn's .cue copied in 6.4 s, 146 MB, all 14 tracks identical.
+      The downloads carry music/README.txt (ports/sdl2/release/music-README.txt); make_release.ps1's limit for the
+      .exe raised to 10 MB (libchdr and its decompressors)
 
 ## Done
 

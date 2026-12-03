@@ -57,6 +57,7 @@ $files = [ordered]@{
     "runtime\LICENSE.tmnt-runtime"        = "licenses\tmntarcade-runtime.txt"
     "runtime\port\third_party\libchdr\LICENSE.txt" = "licenses\libchdr.txt"
     "runtime\port\third_party\libchdr\deps\zstd-1.6.0\LICENSE" = "licenses\zstd.txt"
+    "ports\sdl2\release\music-README.txt" = "music\README.txt"
 }
 if ($sdlLicense) { $files[$sdlLicense.FullName.Substring($root.Length + 1)] = "licenses\SDL2.txt" }
 else { throw "No SDL2 LICENSE.txt in build\downloads\sdl2 (the SDL2 development package unpacked there)" }
@@ -88,11 +89,12 @@ if ($newest.LastWriteTime -gt $exe.LastWriteTime) {
 if (Test-Path $out) { Remove-Item $out -Recurse -Force }
 if (Test-Path $zip) { Remove-Item $zip -Force }
 New-Item -ItemType Directory -Path (Join-Path $out "licenses") -Force | Out-Null
+New-Item -ItemType Directory -Path (Join-Path $out "music") -Force | Out-Null    # (where the player's disc goes: HQ MUSIC)
 foreach ($from in $files.Keys) {
     Copy-Item $from (Join-Path $out $files[$from])
 }
 # the text files with Windows' line ends (for Notepad), the version in the README
-foreach ($text in "README.txt", "CHANGES.txt", "licenses\NOTICES.txt") {
+foreach ($text in "README.txt", "CHANGES.txt", "licenses\NOTICES.txt", "music\README.txt") {
     $path = Join-Path $out $text
     $content = (Get-Content $path -Raw).Replace("`r`n", "`n").Replace("`n", "`r`n").Replace("{VERSION}", $Version)
     Set-Content $path $content -NoNewline -Encoding ASCII
@@ -117,7 +119,7 @@ foreach ($romName in "prgu.u29", "atdp.u44", "atdp.u45", "atdp.u54", "atdp.u57",
 $bytes = [System.IO.File]::ReadAllBytes((Join-Path $out "donpachi.exe"))
 $pe = [BitConverter]::ToInt32($bytes, 0x3C)
 if ([BitConverter]::ToUInt16($bytes, $pe + 4) -ne 0x8664) { $problems += "donpachi.exe is not a 64-bit build" }
-if ($bytes.Length -gt 8MB) { $problems += "donpachi.exe is $([int]($bytes.Length / 1MB)) MB: more than the program should be" }
+if ($bytes.Length -gt 10MB) { $problems += "donpachi.exe is $([int]($bytes.Length / 1MB)) MB: more than the program should be" }
 $text = [System.Text.Encoding]::ASCII.GetString($bytes)
 if ($text -match "(?i)vcruntime\d+d?\.dll|msvcp\d+d?\.dll|ucrtbased\.dll") {
     $problems += "donpachi.exe needs the Visual C++ runtime ($($Matches[0])): build with the static runtime"

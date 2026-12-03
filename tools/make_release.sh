@@ -39,7 +39,7 @@ program=build/bin-linux/donpachi
 
 sdl_license=$(ls build/downloads/sdl2/SDL2-*/LICENSE.txt 2>/dev/null | head -n 1)
 [ -n "$sdl_license" ] || sdl_license=/usr/share/doc/libsdl2-2.0-0/copyright
-for from in "$program" ports/sdl2/release/README.txt CHANGELOG.md ports/sdl2/release/NOTICES.txt \
+for from in "$program" ports/sdl2/release/README.txt CHANGELOG.md ports/sdl2/release/NOTICES.txt ports/sdl2/release/music-README.txt \
 		ports/sdl2/release/gamecontrollerdb.txt ports/sdl2/release/gamecontrollerdb-LICENSE.txt \
 		runtime/port/fonts/OFL-ChakraPetch.txt \
 		runtime/LICENSE.tmnt-runtime "$sdl_license"; do
@@ -52,10 +52,10 @@ newest=$(find ports/sdl2 runtime -name '*.[ch]' -newer "$program" | head -n 1)
 
 # ---- the folder, made fresh ----
 rm -rf "$out" "$tarball"
-mkdir -p "$out/licenses"
+mkdir -p "$out/licenses" "$out/music"    # (music: where the player's disc goes, for HQ MUSIC)
 cp "$program" "$out/donpachi"
 strip "$out/donpachi" 2>/dev/null || true
-for text in README.txt:ports/sdl2/release/README.txt CHANGES.txt:CHANGELOG.md licenses/NOTICES.txt:ports/sdl2/release/NOTICES.txt; do
+for text in README.txt:ports/sdl2/release/README.txt CHANGES.txt:CHANGELOG.md licenses/NOTICES.txt:ports/sdl2/release/NOTICES.txt music/README.txt:ports/sdl2/release/music-README.txt; do
 	# (Unix line ends, the version in the README)
 	tr -d '\r' < "${text#*:}" | sed "s/{VERSION}/$version/g" > "$out/${text%%:*}"
 done
@@ -67,11 +67,11 @@ cp ports/sdl2/release/gamecontrollerdb.txt "$out/gamecontrollerdb.txt"    # (the
 cp ports/sdl2/release/gamecontrollerdb-LICENSE.txt "$out/licenses/gamecontrollerdb.txt"
 tr -d '\r' < runtime/port/fonts/OFL-ChakraPetch.txt > "$out/licenses/ChakraPetch-OFL.txt"    # (the gadget panels' font)
 chmod 755 "$out/donpachi"
-chmod 644 "$out"/*.txt "$out"/licenses/*
+chmod 644 "$out"/*.txt "$out"/licenses/* "$out"/music/*
 
 # ---- the checks ----
 problems=""
-allowed="donpachi README.txt CHANGES.txt gamecontrollerdb.txt licenses/NOTICES.txt licenses/tmntarcade-runtime.txt licenses/SDL2.txt licenses/gamecontrollerdb.txt licenses/ChakraPetch-OFL.txt licenses/libchdr.txt licenses/zstd.txt"
+allowed="donpachi README.txt CHANGES.txt gamecontrollerdb.txt licenses/NOTICES.txt licenses/tmntarcade-runtime.txt licenses/SDL2.txt licenses/gamecontrollerdb.txt licenses/ChakraPetch-OFL.txt licenses/libchdr.txt licenses/zstd.txt music/README.txt"
 for file in $(cd "$out" && find . -type f | sed 's|^\./||'); do
 	case " $allowed " in *" $file "*) ;; *) problems="$problems
   not on the list: $file" ;; esac

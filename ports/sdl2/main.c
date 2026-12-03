@@ -83,6 +83,7 @@
 #include "hiscore.h"
 #include "hq_music.h"
 #include "hq_songs.h"
+#include "music_extract.h"
 #include "rom_drop.h"
 #include "hitbox.h"
 #include "training.h"
@@ -1645,6 +1646,69 @@ static void menu_quit(void)
 static bool update_restart;             /* installed: the new program started as this one closes */
 
 /* the update downloaded: its files put in place and the program closed to start again (or the menu says why not) */
+/* SOUND > EXTRACT MUSIC: a disc dropped on the window, its music copied into the music folder as FLAC files (the
+   folder hq_music_path names, or music beside the program); when done, HQ MUSIC reads them (music_watch) */
+static char extract_problem[256];
+
+static bool menu_extract_music(const char *disc)
+{
+	char folder[1024], why[256];
+
+	if (options.hq_music_path[0])
+		snprintf(folder, sizeof(folder), "%s", options.hq_music_path);
+	else
+		snprintf(folder, sizeof(folder), "%smusic", paths_folder());
+	extract_problem[0] = '\0';
+	if (!music_extract_start(disc, folder, why, sizeof(why)))
+	{
+		snprintf(extract_problem, sizeof(extract_problem), "%s", why);
+		fprintf(stderr, "extract music: %s\n", why);
+		return false;
+	}
+	fprintf(stderr, "extract music: %s into %s\n", disc, folder);
+	return true;
+}
+
+static int menu_extract_music_state(int *track, int *tracks, int *percent)
+{
+	music_extract_progress(track, tracks, percent);
+	return music_extract_state();
+}
+
+static const char *menu_extract_music_result(void)
+{
+	return music_extract_state() == MUSIC_EXTRACT_IDLE ? extract_problem : music_extract_result();
+}
+
+static void menu_extract_music_reset(void)
+{
+	extract_problem[0] = '\0';
+	music_extract_reset();
+}
+
+/* once a frame: a copy just ended, told; done, HQ MUSIC reads the new files */
+static void music_watch(void)
+{
+	static int was = MUSIC_EXTRACT_IDLE;
+	const int now = music_extract_state();
+
+	if (now != was && now == MUSIC_EXTRACT_DONE)
+	{
+		fprintf(stderr, "extract music: done, %s\n", music_extract_result());
+		if (!menu_is_open())
+			menu_notice("MUSIC EXTRACTED");
+		if (options.hq_music)
+			hq_songs_open(options.hq_music_path);
+	}
+	else if (now != was && now == MUSIC_EXTRACT_FAILED)
+	{
+		fprintf(stderr, "extract music: %s\n", music_extract_result());
+		if (!menu_is_open())
+			menu_notice("MUSIC NOT EXTRACTED");
+	}
+	was = now;
+}
+
 /* SOUND > HQ MUSIC: the player's disc looked for (on), or let go (off) */
 static void menu_apply_hq_music(void)
 {
@@ -1986,6 +2050,10 @@ int main(int argc, char **argv)
 		menu.install_update = menu_install_update;
 		menu.apply_hq_music = menu_apply_hq_music;
 		menu.hq_music_status = hq_songs_status;
+		menu.extract_music = menu_extract_music;
+		menu.extract_music_state = menu_extract_music_state;
+		menu.extract_music_result = menu_extract_music_result;
+		menu.extract_music_reset = menu_extract_music_reset;
 		menu_init(&menu);
 		if (options.main_menu)
 			menu_open_front();
@@ -2011,6 +2079,7 @@ int main(int argc, char **argv)
 	pads_scan(pads);    /* (the gamepads plugged in already: the ROM drop window may have taken their events) */
 	while (running)
 	{
+		music_watch();    /* (a copy of the disc's music ended: HQ MUSIC reads it) */
 		SDL_Event event;
 		const Uint64 frame_began = SDL_GetPerformanceCounter();    /* (the FPS meter: this frame's work from here) */
 

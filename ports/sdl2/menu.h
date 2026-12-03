@@ -53,6 +53,12 @@ typedef struct
 	                                      start again, or updater_state() FAILED (the menu says why) */
 	void (*apply_hq_music)(void);      /* options->hq_music: the player's disc looked for, or let go */
 	const char *(*hq_music_status)(void);    /* the disc found ("SATURN", "NO DISC FOUND": hq_songs.h) */
+	bool (*extract_music)(const char *disc);  /* the disc dropped on the window: its music copied into the music
+	                                             folder (music_extract.h); false if it isn't one (extract_music_result
+	                                             says why) */
+	int (*extract_music_state)(int *track, int *tracks, int *percent);    /* 0 idle, 1 copying, 2 done, 3 failed */
+	const char *(*extract_music_result)(void);    /* what it wrote, or why not */
+	void (*extract_music_reset)(void);        /* its end shown: back to idle */
 } menu_host;
 
 void menu_init(const menu_host *host);

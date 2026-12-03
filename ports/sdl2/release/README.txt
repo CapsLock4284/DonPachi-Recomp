@@ -121,7 +121,9 @@ FEATURES
     soundtrack in place of the arcade's music, from your own copy of the disc
     put in a folder named music beside the game: its .chd, its .cue and .bin
     files, a .zip of its tracks as WAV files (as Final Burn's HQ pack), or its
-    tracks as WAV or FLAC files named by their number ("03 - ...wav")
+    tracks as WAV or FLAC files named by their number ("03 - ...wav"). Or
+    SETTINGS > SOUND > EXTRACT MUSIC, then drop the disc on the window: its
+    music is copied into that folder as FLAC files (see music\README.txt)
   - Updates: as it starts, the game looks for a newer release on GitHub. If
     there is one, UPDATE TO V... shows at the top of the main menu: it asks
     first, then downloads it, checks it and starts the game again. Your files

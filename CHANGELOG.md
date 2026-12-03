@@ -12,9 +12,13 @@ notes). The release zip carries this file as `CHANGES.txt`.
   game: its `.chd`, its `.cue` with the `.bin` files, a `.zip` of its tracks as WAV files (Final Burn's HQ pack is
   the Saturn's), or its tracks as WAV or FLAC files named by their number. Each arcade song was matched to its CD
   track, and each loop found, so a song begins where the arcade's does and loops for as long as the game plays it
-  (a short crossfade at the loop). The game itself is the same (its timing and slowdown too); the ship select's
-  short tune isn't on the CDs, so the arcade's is heard there. Off by default; `hq_music` and `hq_music_path` in
-  `donpachi.ini`, at the MUSIC volume.
+  (a short crossfade at the loop). The ship select plays the home versions' own "Sortie Instruction" (track 2)
+  for as long as it's up, as they do. The game itself is the same (its timing and slowdown too). Off by default;
+  `hq_music` and `hq_music_path` in `donpachi.ini`, at the MUSIC volume.
+- **EXTRACT MUSIC**: SETTINGS > SOUND > EXTRACT MUSIC copies your disc's music into the `music` folder as FLAC
+  files: drop its `.cue`, `.chd` or `.zip` on the game window. Lossless, about 60% of the disc's audio (DonPachi's
+  Saturn disc: 146 MB), in a few seconds while the game goes on; HQ MUSIC then plays them, the disc not needed.
+- **A `music` folder in the downloads**, beside the game, with a README on what to put in it.
 - **The sound is stereo** (the board's own still the same in both sides): for the HQ music's.
 
 ### Fixed

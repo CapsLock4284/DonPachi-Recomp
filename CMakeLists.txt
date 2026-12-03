@@ -130,7 +130,7 @@ if(SDL2_FOUND)
 	# names from CAVE_PORT_FOLDER and CAVE_PORT_STEM)
 	set(CAVE_PORT_KIT runtime/port/paths.c runtime/port/updater.c runtime/port/crt.c runtime/port/scaler.c
 		runtime/port/layer_filter.c runtime/port/file_save.c runtime/port/gadget_canvas.c runtime/port/cd_audio.c
-		runtime/port/hq_music.c)
+		runtime/port/hq_music.c runtime/port/flac_write.c runtime/port/music_extract.c)
 	# (libchdr, BSD-3-Clause, in the port kit: the player's .chd for the home versions' music, cd_audio.c; FLAC
 	# through its dr_flac; its own lzma, miniz and zstd, built as it builds them)
 	set(CHDR_WANT_TESTS OFF CACHE BOOL "" FORCE)

@@ -10,8 +10,8 @@
  *    a sample in the chip's 256 KB through the NMK112's banks: a song is known by its pieces (logged through both
  *    loops, the ending, the continue and the name entry: tests/harness/music_log). The tracks were matched to the
  *    songs by their notes, and their loops found the same way (the CD plays a loop twice and fades: its passes are
- *    played again, not copied, so hq_music crossfades them). Not on the discs: the ship select's 4.7 s piece (the
- *    arcade's own heard). The discs' tracks 02 and 15 are the home versions' own.
+ *    played again, not copied, so hq_music crossfades them). The ship select's 4.7 s piece is the home versions'
+ *    track 02 (Sortie Instruction, looped while the select is up, as they play it); track 15 is theirs alone.
  */
 #ifndef DONPACHI_HQ_SONGS_H
 #define DONPACHI_HQ_SONGS_H

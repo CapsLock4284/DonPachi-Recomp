@@ -1,7 +1,7 @@
 /* menu_shot: pictures of the menus, drawn as the port draws them (with a test settings file and achievements file):
    menu_front.ppm (the main menu), menu_training.ppm, menu_training_part_way.ppm (START AT on a point part way), menu_game.ppm (GAME OPTIONS), menu_achievements.ppm,
    menu_cheats_ai.ppm and menu_cheats.ppm (the CHEATS page: the port's own, then the cheat file's), menu_graphics.ppm, menu_replays.ppm (the replays in replays/ here), menu_replay.ppm, menu_replay_rename.ppm, menu_replay_delete.ppm (the newest
-   chosen), menu_stats.ppm and menu_stats_2.ppm (STATS=file: its statistics), menu_training_game.ppm (the options in a training game), menu_game_options.ppm (in an arcade game: STATE SLOT chosen), menu_controls.ppm (its hotkeys), menu_save_replay.ppm (the question as a game ends). Keys are sent as the player would press them. Each
+   chosen), menu_stats.ppm and menu_stats_2.ppm (STATS=file: its statistics), menu_training_game.ppm (the options in a training game), menu_game_options.ppm (in an arcade game: STATE SLOT chosen), menu_controls.ppm (its hotkeys), menu_save_replay.ppm (the question as a game ends), menu_sound.ppm, menu_extract*.ppm (EXTRACT MUSIC's page). Keys are sent as the player would press them. Each
    picture has the chosen entry's tooltip panel at its right. */
 #include "common.h"
 #include "own_cheats.h"
@@ -22,6 +22,27 @@ static bool no_replay(const char *file) { (void)file; return false; }
 static int slot_now = 1;
 static int slot_step(int step) { slot_now = (slot_now + step + STATE_SLOTS) % STATE_SLOTS; return slot_now; }
 static bool slot_used(int slot) { return slot == 0; }
+static int extract_state_now;
+static const char *extract_text = "";
+static int extract_state(int *track, int *tracks, int *percent)
+{
+	*track = 6;
+	*tracks = 14;
+	*percent = 41;
+	return extract_state_now;
+}
+static const char *extract_result(void) { return extract_text; }
+static bool extract_start(const char *disc) { (void)disc; return true; }
+
+/* the entry named 'title' chosen on the page up (down until it is) */
+static void key(SDL_Scancode code);
+static void go_to(const char *title)
+{
+	const char *now, *text;
+
+	for (int tries = 0; tries < 40 && !(menu_help(&now, &text) && !strcmp(now, title)); tries++)
+		key(SDL_SCANCODE_DOWN);
+}
 
 static void key(SDL_Scancode code)
 {
@@ -173,5 +194,26 @@ int main(void)
 	key(SDL_SCANCODE_ESCAPE);
 	menu_ask_save_replay(false);
 	shot("menu_save_replay.ppm");
+	/* SOUND, and EXTRACT MUSIC's page: waiting for the disc, copying, done, failed */
+	key(SDL_SCANCODE_ESCAPE);
+	host.extract_music = extract_start;
+	host.extract_music_state = extract_state;
+	host.extract_music_result = extract_result;
+	menu_init(&host);
+	menu_open();
+	go_to("SOUND");
+	key(SDL_SCANCODE_RETURN);
+	go_to("EXTRACT MUSIC");
+	shot("menu_sound.ppm");
+	key(SDL_SCANCODE_RETURN);
+	shot("menu_extract.ppm");
+	extract_state_now = 1;
+	shot("menu_extract_copying.ppm");
+	extract_state_now = 2;
+	extract_text = "14 TRACKS, 146 MB";
+	shot("menu_extract_done.ppm");
+	extract_state_now = 3;
+	extract_text = "the .cue could not be opened: E:/games/DonPachi (Japan).cue";
+	shot("menu_extract_failed.ppm");
 	return 0;
 }

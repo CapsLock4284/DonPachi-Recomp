@@ -2511,7 +2511,7 @@ static void draw_extract(uint32_t *out)
 		y += 18;
 		fill(out, left, y, right, y + 8, 0x2A2A44u);
 		fill(out, left, y, left + (right - left) * percent / 100, y + 8, GOLD);
-		put_centre_y(out, y += 20, "THE GAME CAN GO ON", GREY);
+		put_centre_y(out, y += 20, "EXTRACTING MUSIC...", GREY);
 	}
 	else if (state == 2)
 	{

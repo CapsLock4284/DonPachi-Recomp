@@ -82,7 +82,7 @@ full, so no label or value may run into another.
       is stereo now. Checked: tests/harness/hq_music_check (the port's output made as main.c makes it, to a WAV:
       both discs, ship select (the arcade's), stage 1, its loop, the boss, the stage clear, stage 2; no step at a
       loop), cd_audio on the Final Burn .zip, its WAVs, both discs' .cue (as files and as a folder), and libchdr
-      built inside a CMake project. To do: a real .chd tried (none here: chdman's), the owner's listening
+      built inside a CMake project. A real .chd tried by the owner (chdman's, the Saturn disc, 02-12-2026): works. To do: the owner's listening
       (build/hq_music_listen.wav), DoDonPachi's Saturn and PlayStation discs the same way
       EXTRACT MUSIC (the owner, 02-12-2026: FLAC files chosen over a CHD, the disc dropped on the window):
       runtime/port/flac_write.c (own encoder: 4096-sample blocks, the smallest of L/R, L/S, S/R, M/S, fixed orders

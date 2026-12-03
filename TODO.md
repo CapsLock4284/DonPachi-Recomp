@@ -50,6 +50,16 @@ full, so no label or value may run into another.
       options have SAVE / LOAD STATE and STATE SLOT, a state saved in training loading as a training game with its
       own place (refcounted kept_place). The menu's pages checked headless (pictures). To try in the game
 - [ ] The same save states in DonPachi Recomp and ESP Ra.De. Recomp, once tried in DoDonPachi
+- [ ] **Hands-off testing** (the owner, 02-12-2026; found by two bugs that night: DoDonPachi's HQ music crashed at the
+      stage 2 song's first loop, and its MUSIC and EFFECTS volume changed HQ MUSIC instead): `tests/soak.sh`, one
+      script run in WSL before a commit or overnight, PASS or FAIL a line at its end. (1) The tools built with
+      AddressSanitizer (and UBSan), so a bad read stops at its line even where the program would go on. (2) Whole
+      games played by tests/player.h with the HQ music on, both discs, both loops and the ending: every song started,
+      looped and changed many times. (3) Every menu page's entries pressed left and right, each changing its own
+      setting only (the settings compared before and after), new entries checked by themselves. (4) The `.inp` runs
+      kept played again and ended where they did before (the game and its slowdown unchanged). Not on GitHub (the
+      ROMs are needed): on the owner's machine, maybe a nightly scheduled task. DoDonPachi first, then DonPachi and
+      ESP Ra.De.
 - [x] **The PS1/Saturn HQ soundtrack** (DonPachi Recomp #8, BPzeBanshee): an option (off by default) playing the
       home versions' soundtrack in place of the arcade's music, from the .zip of .wavs the community shares (as Final
       Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file

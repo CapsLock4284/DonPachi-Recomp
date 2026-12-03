@@ -111,6 +111,7 @@ enum
 	ITEM_CRT_CURVE,               /* the CRT look's curve on its own (crt_set_curve; GitHub issue #6) */
 	ITEM_OPPOSITE,                /* the controls': left and right held together, the last pressed wins (issue #3) */
 	ITEM_BG_DIM,                  /* the graphics': the backgrounds dimmed (video_set_dim; issue #4) */
+	ITEM_HQ_MUSIC,                /* the sound's: the home versions' music (hq_songs.h; issue #8) */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
 	ITEM_ACTION = 100,            /* + an action: a player's key and button for it */
@@ -274,7 +275,7 @@ static void build_items(void)
 	else if (page == PAGE_SOUND)
 	{
 		static const int sound_items[] = { ITEM_VOLUME, ITEM_MUSIC_VOLUME, ITEM_EFFECTS_VOLUME, ITEM_VOICES_VOLUME,
-			ITEM_BACK };
+			ITEM_HQ_MUSIC, ITEM_BACK };
 
 		for (size_t index = 0; index < sizeof(sound_items) / sizeof(sound_items[0]); index++)
 			items[item_count++] = sound_items[index];
@@ -715,6 +716,11 @@ static void change(int item, int step, bool wrap)
 		break;
 	case ITEM_BG_DIM:
 		in_use->background_dim = file->background_dim = cycle(in_use->background_dim / 10, 8, step, wrap) * 10;
+		break;
+	case ITEM_HQ_MUSIC:
+		in_use->hq_music = file->hq_music = !in_use->hq_music;
+		if (host.apply_hq_music)
+			host.apply_hq_music();
 		break;
 	case ITEM_STATE_SLOT:
 		if (host.state_slot)
@@ -1244,6 +1250,10 @@ static const char *item_help(int item)
 		return "THE SOUND EFFECTS' VOLUME (SHOTS, EXPLOSIONS, ITEMS), UNDER THE VOLUME ABOVE.";
 	case ITEM_VOICES_VOLUME:
 		return "THE VOICES' VOLUME, UNDER THE VOLUME ABOVE.";
+	case ITEM_HQ_MUSIC:
+		return "THE SATURN'S OR PLAYSTATION'S SOUNDTRACK IN PLACE OF THE ARCADE'S MUSIC, FROM YOUR OWN DISC IN THE MUSIC "
+			"FOLDER BESIDE THE GAME: ITS .CHD, ITS .CUE AND .BIN FILES, A .ZIP OF ITS TRACKS (FINAL BURN'S), OR ITS "
+			"TRACKS AS WAV OR FLAC FILES. AT THE MUSIC'S VOLUME. ONLY WHAT IS HEARD: THE GAME IS THE SAME.";
 	case ITEM_SCALE:
 		return "THE WINDOW'S SIZE, AS TIMES THE ARCADE'S PICTURE.";
 	case ITEM_FULLSCREEN:
@@ -1848,7 +1858,7 @@ static const char *item_label(int item)
 		"FILTER", "AUTOBOMB", "RENDERER", "UPDATE", "YES, UPDATE", "NOT NOW", "CHECK FOR UPDATES", "SOUND", "MUSIC",
 		"EFFECTS", "VOICES", "BULLETS HITBOX", "BY LAYER", "FPS METER", "C AUTO FIRE",
 		"ARCADE SETTINGS", "CONTINUE", "CONTINUE COST", "LIVES", "EXTEND", "COIN A", "COIN B", "DEMO SOUND",
-		"MONITOR", "CRT CURVE", "OPPOSITE DIRS", "BACKGROUND DIM"
+		"MONITOR", "CRT CURVE", "OPPOSITE DIRS", "BACKGROUND DIM", "HQ MUSIC"
 	};
 
 	if (is_hotkey_item(item))
@@ -1945,6 +1955,9 @@ static void item_value(int item, char *out, size_t size)
 		break;
 	case ITEM_VOICES_VOLUME:
 		snprintf(out, size, "%d%%", s->voices_volume);
+		break;
+	case ITEM_HQ_MUSIC:
+		snprintf(out, size, "%s", !s->hq_music ? "OFF" : host.hq_music_status ? host.hq_music_status() : "ON");
 		break;
 	case ITEM_SCALE:
 		snprintf(out, size, "%dX", s->scale);

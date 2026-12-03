@@ -50,7 +50,7 @@ full, so no label or value may run into another.
       options have SAVE / LOAD STATE and STATE SLOT, a state saved in training loading as a training game with its
       own place (refcounted kept_place). The menu's pages checked headless (pictures). To try in the game
 - [ ] The same save states in DonPachi Recomp and ESP Ra.De. Recomp, once tried in DoDonPachi
-- [ ] **The PS1/Saturn HQ soundtrack** (DonPachi Recomp #8, BPzeBanshee): an option (off by default) playing the
+- [x] **The PS1/Saturn HQ soundtrack** (DonPachi Recomp #8, BPzeBanshee): an option (off by default) playing the
       home versions' soundtrack in place of the arcade's music, from the .zip of .wavs the community shares (as Final
       Burn Alpha/Neo did; OGG/FLAC maybe later): the port seeing which song the game starts and playing the file
       instead, the game itself untouched. The player's own files, never in the repo. DoDonPachi too, if its home
@@ -71,8 +71,18 @@ full, so no label or value may run into another.
       - Loops (Saturn): each looped track plays twice and fades; its two passes are not the same samples (played
         again, not copied), so a loop needs a short crossfade. Loop lengths by onsets: 03 75.33 s, 04 58.595, 05
         56.219, 06 45.694, 07 56.948, 08 64.257, 11 15.787, 12 16.662, 14 17.140 (09, 10, 13 once).
-      Next: the loop starts, the player's files read (WAV/FLAC folder, the Final Burn .zip, bin/cue, CHD with
-      libchdr), the mapping file per disc, the option, and the PSX disc's numbers
+      Done, 02-12-2026: SOUND > HQ MUSIC ([sound] hq_music, hq_music_path; off by default). Cave68kSDK's port kit:
+      cd_audio.c (the player's .chd through libchdr, vendored in port/third_party/libchdr; a .cue and its .bin files;
+      a .zip of WAV tracks; a folder of WAV/FLAC files named by their number) and hq_music.c (a track read whole on a
+      thread as its song first starts, 4 kept; played from the song's start, looped with an 80 ms crossfade, mixed at
+      48 kHz in stereo; a 150 ms fade out). ports/sdl2/hq_songs.c: the 36 pieces' songs, both discs' tables (the
+      PlayStation's about 0.4 s earlier in each track; track 11 from 0.3 s), the disc told by track 3's length
+      (Saturn 169-171 s, PlayStation 162 s); the arcade's music group at 0 while a track plays. The port's output
+      is stereo now. Checked: tests/harness/hq_music_check (the port's output made as main.c makes it, to a WAV:
+      both discs, ship select (the arcade's), stage 1, its loop, the boss, the stage clear, stage 2; no step at a
+      loop), cd_audio on the Final Burn .zip, its WAVs, both discs' .cue (as files and as a folder), and libchdr
+      built inside a CMake project. To do: a real .chd tried (none here: chdman's), the owner's listening
+      (build/hq_music_listen.wav), DoDonPachi's Saturn and PlayStation discs the same way
 
 ## Done
 

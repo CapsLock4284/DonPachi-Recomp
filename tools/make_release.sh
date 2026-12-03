@@ -60,6 +60,8 @@ for text in README.txt:ports/sdl2/release/README.txt CHANGES.txt:CHANGELOG.md li
 	tr -d '\r' < "${text#*:}" | sed "s/{VERSION}/$version/g" > "$out/${text%%:*}"
 done
 cp runtime/LICENSE.tmnt-runtime "$out/licenses/tmntarcade-runtime.txt"
+tr -d '\r' < runtime/port/third_party/libchdr/LICENSE.txt > "$out/licenses/libchdr.txt"    # (the .chd reader: cd_audio.c)
+tr -d '\r' < runtime/port/third_party/libchdr/deps/zstd-1.6.0/LICENSE > "$out/licenses/zstd.txt"
 cp "$sdl_license" "$out/licenses/SDL2.txt"
 cp ports/sdl2/release/gamecontrollerdb.txt "$out/gamecontrollerdb.txt"    # (the gamepads' layouts: pads.h)
 cp ports/sdl2/release/gamecontrollerdb-LICENSE.txt "$out/licenses/gamecontrollerdb.txt"
@@ -69,7 +71,7 @@ chmod 644 "$out"/*.txt "$out"/licenses/*
 
 # ---- the checks ----
 problems=""
-allowed="donpachi README.txt CHANGES.txt gamecontrollerdb.txt licenses/NOTICES.txt licenses/tmntarcade-runtime.txt licenses/SDL2.txt licenses/gamecontrollerdb.txt licenses/ChakraPetch-OFL.txt"
+allowed="donpachi README.txt CHANGES.txt gamecontrollerdb.txt licenses/NOTICES.txt licenses/tmntarcade-runtime.txt licenses/SDL2.txt licenses/gamecontrollerdb.txt licenses/ChakraPetch-OFL.txt licenses/libchdr.txt licenses/zstd.txt"
 for file in $(cd "$out" && find . -type f | sed 's|^\./||'); do
 	case " $allowed " in *" $file "*) ;; *) problems="$problems
   not on the list: $file" ;; esac

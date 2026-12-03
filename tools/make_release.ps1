@@ -55,6 +55,8 @@ $files = [ordered]@{
     "ports\sdl2\release\gamecontrollerdb-LICENSE.txt" = "licenses\gamecontrollerdb.txt"
     "runtime\port\fonts\OFL-ChakraPetch.txt" = "licenses\ChakraPetch-OFL.txt"
     "runtime\LICENSE.tmnt-runtime"        = "licenses\tmntarcade-runtime.txt"
+    "runtime\port\third_party\libchdr\LICENSE.txt" = "licenses\libchdr.txt"
+    "runtime\port\third_party\libchdr\deps\zstd-1.6.0\LICENSE" = "licenses\zstd.txt"
 }
 if ($sdlLicense) { $files[$sdlLicense.FullName.Substring($root.Length + 1)] = "licenses\SDL2.txt" }
 else { throw "No SDL2 LICENSE.txt in build\downloads\sdl2 (the SDL2 development package unpacked there)" }

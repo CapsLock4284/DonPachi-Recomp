@@ -51,6 +51,8 @@ typedef struct
 	bool (*set_version)(int version);  /* the game to that version, from its reset: false if it could not be */
 	void (*install_update)(void);      /* the update downloaded (updater.h): installed and the program closed to
 	                                      start again, or updater_state() FAILED (the menu says why) */
+	void (*apply_hq_music)(void);      /* options->hq_music: the player's disc looked for, or let go */
+	const char *(*hq_music_status)(void);    /* the disc found ("SATURN", "NO DISC FOUND": hq_songs.h) */
 } menu_host;
 
 void menu_init(const menu_host *host);

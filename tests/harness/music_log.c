@@ -56,8 +56,9 @@ static unsigned player_inputs(uint64_t frame)
 int main(int argc, char **argv)
 {
 	const uint64_t vblanks = argc > 1 ? strtoull(argv[1], NULL, 10) : 200000;
-	/* PCM=FILE: the music chip's (#0's) output too, its samples as made (8,000 a second, 16-bit), for matching the
-	   home versions' tracks to the songs (the frame of each: the samples before it, in FILE.frames) */
+	/* PCM=FILE: the port's sound output too, the music alone (48,000 a second, 16-bit mono), for matching the home
+	   versions' tracks to the songs. MORTAL=1: the attract mode first, then a game lost (its score set high), the
+	   continue left to run out, the game over and the name entry */
 	FILE *const pcm = getenv("PCM") ? fopen(getenv("PCM"), "wb") : NULL;
 	uint64_t pcm_samples = 0;
 

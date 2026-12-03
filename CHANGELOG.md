@@ -6,6 +6,17 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
+### Added
+- **HQ MUSIC: the Saturn's or PlayStation's soundtrack** (GitHub issue #8): SETTINGS > SOUND > HQ MUSIC plays the
+  home versions' CD music in place of the arcade's, in stereo, from your own disc in the `music` folder beside the
+  game: its `.chd`, its `.cue` with the `.bin` files, a `.zip` of its tracks as WAV files (Final Burn's HQ pack is
+  the Saturn's), or its tracks as WAV or FLAC files named by their number. Each arcade song was matched to its CD
+  track, and each loop found, so a song begins where the arcade's does and loops for as long as the game plays it
+  (a short crossfade at the loop). The game itself is the same (its timing and slowdown too); the ship select's
+  short tune isn't on the CDs, so the arcade's is heard there. Off by default; `hq_music` and `hq_music_path` in
+  `donpachi.ini`, at the MUSIC volume.
+- **The sound is stereo** (the board's own still the same in both sides): for the HQ music's.
+
 ### Fixed
 - **A drawing tablet no longer moves the menus by itself** (DoDonPachi Recomp issue #6: a Wacom Bamboo Pad on Linux,
   seen as a joystick): devices named as a tablet, pen or touchpad (Wacom, Huion, XP-Pen and the like) are left alone,

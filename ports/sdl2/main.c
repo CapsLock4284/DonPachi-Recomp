@@ -81,6 +81,8 @@
 
 #include "achievements.h"
 #include "hiscore.h"
+#include "hq_music.h"
+#include "hq_songs.h"
 #include "rom_drop.h"
 #include "hitbox.h"
 #include "training.h"
@@ -381,9 +383,13 @@ static Uint64 pace_next(Uint64 now, Uint64 due, Uint64 period)
 
 static SDL_AudioDeviceID audio;
 
+#define HQ_LEVEL           0.75f   /* the home versions' music against the arcade's (hq_songs.h): about as loud */
+#define FRAME_OUTPUTS      ((unsigned)(CAVE_SOUND_RATE * (uint64_t)CAVE_FRAME_USEC / 1000000u))    /* (a frame's) */
+
+/* (the output is stereo: the board's sound in both, the home versions' music in its own left and right) */
 static Uint32 audio_bytes(unsigned milliseconds)
 {
-	return (Uint32)(CAVE_SOUND_RATE * milliseconds / 1000u * sizeof(int16_t));
+	return (Uint32)(CAVE_SOUND_RATE * milliseconds / 1000u * 2u * sizeof(int16_t));
 }
 
 static void audio_open(void)
@@ -398,7 +404,7 @@ static void audio_open(void)
 	SDL_zero(want);
 	want.freq = (int)CAVE_SOUND_RATE;
 	want.format = AUDIO_S16SYS;
-	want.channels = 1;
+	want.channels = 2;
 	want.samples = 512;
 	audio = SDL_OpenAudioDevice(NULL, 0, &want, &have, 0);    /* (SDL converts to what the device takes) */
 	if (!audio)
@@ -412,18 +418,42 @@ static void audio_open(void)
 /* silence, so the device has something to play while the frames come */
 static void audio_restart(void)
 {
-	static const int16_t silence[CAVE_SOUND_RATE * AUDIO_AHEAD_MS / 1000u];
+	static const int16_t silence[CAVE_SOUND_RATE * AUDIO_AHEAD_MS / 1000u * 2u];
 
 	SDL_ClearQueuedAudio(audio);
 	SDL_QueueAudio(audio, silence, (Uint32)sizeof(silence));
 }
 
+/* mono to stereo, the volume over it all, to the device */
+static void audio_put(const int16_t *mono, int16_t *stereo, unsigned count)
+{
+	for (unsigned index = 0; index < count; index++)
+		stereo[index * 2u] = stereo[index * 2u + 1u] = mono[index];
+}
+
+static void audio_send(int16_t *stereo, unsigned count)
+{
+	if (options.volume < 100)
+		for (unsigned index = 0; index < count * 2u; index++)
+			stereo[index] = (int16_t)(stereo[index] * options.volume / 100);
+	SDL_QueueAudio(audio, stereo, (Uint32)(count * 2u * sizeof(int16_t)));
+}
+
+/* a frame of the game run unheard (fast forward, the boot's): its sound dropped, the home versions' music on as far */
+static void audio_unheard(void)
+{
+	hq_songs_frame(options.hq_music);
+	cave_sound_drop();
+	hq_music_skip(FRAME_OUTPUTS);
+}
+
 /* the frame's samples to the device */
 static void audio_queue(void)
 {
-	int16_t samples[2048];
+	int16_t samples[2048], stereo[4096];
 	unsigned count;
 
+	hq_songs_frame(options.hq_music);    /* (the game's song: its track played in place of the arcade's) */
 	if (!audio)
 	{
 		cave_sound_drop();
@@ -431,17 +461,17 @@ static void audio_queue(void)
 	}
 	if (SDL_GetQueuedAudioSize(audio) > audio_bytes(AUDIO_MOST_MS))
 		audio_restart();
-	/* (the groups' levels, for the board's next sound: the SOUND page's) */
-	cave_sound_set_level(CAVE_SOUND_MUSIC, (float)options.music_volume / 100.0f);
+	/* (the groups' levels, for the board's next sound: the SOUND page's; the music not heard while a track plays for
+	   it) */
+	cave_sound_set_level(CAVE_SOUND_MUSIC, hq_music_covers() ? 0.0f : (float)options.music_volume / 100.0f);
 	cave_sound_set_level(CAVE_SOUND_EFFECTS, (float)options.effects_volume / 100.0f);
 	cave_sound_set_level(CAVE_SOUND_VOICES, (float)options.voices_volume / 100.0f);
 	while ((count = cave_sound_take(samples, 2048u)) > 0)
 	{
 		ui_sound_mix(samples, count);    /* (the port's own: the menus', the achievement pop-up's) */
-		if (options.volume < 100)
-			for (unsigned index = 0; index < count; index++)
-				samples[index] = (int16_t)(samples[index] * options.volume / 100);
-		SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
+		audio_put(samples, stereo, count);
+		hq_music_mix(stereo, count, HQ_LEVEL * (float)options.music_volume / 100.0f);
+		audio_send(stereo, count);
 	}
 }
 
@@ -449,7 +479,7 @@ static void audio_queue(void)
 static void audio_menu_frame(void)
 {
 	static uint64_t made;    /* (the output's samples, kept exact from frame to frame) */
-	int16_t samples[2048] = { 0 };
+	int16_t samples[2048] = { 0 }, stereo[4096];
 	unsigned count;
 
 	if (!audio)
@@ -469,10 +499,8 @@ static void audio_menu_frame(void)
 
 		ui_sound_mix_preview(samples, count, levels);
 	}
-	if (options.volume < 100)
-		for (unsigned index = 0; index < count; index++)
-			samples[index] = (int16_t)(samples[index] * options.volume / 100);
-	SDL_QueueAudio(audio, samples, (Uint32)(count * sizeof(int16_t)));
+	audio_put(samples, stereo, count);
+	audio_send(stereo, count);
 }
 
 /* ---- the EEPROM's file: loaded before the first frame, saved soon after the game changes it, and at the end ---- */
@@ -1587,7 +1615,7 @@ static bool replay_frame(bool fast)
 	if (!replay_after_playback_frame())
 		menu_notice("REPLAY OUT OF STEP");
 	if (fast)
-		cave_sound_drop();
+		audio_unheard();
 	else
 		audio_queue();
 	video_latch_sprites();    /* (VBLANK: the 013 takes the sprites) */
@@ -1617,6 +1645,15 @@ static void menu_quit(void)
 static bool update_restart;             /* installed: the new program started as this one closes */
 
 /* the update downloaded: its files put in place and the program closed to start again (or the menu says why not) */
+/* SOUND > HQ MUSIC: the player's disc looked for (on), or let go (off) */
+static void menu_apply_hq_music(void)
+{
+	if (options.hq_music)
+		hq_songs_open(options.hq_music_path);
+	else
+		hq_songs_close();
+}
+
 static void menu_install_update(void)
 {
 	if (updater_install())
@@ -1947,6 +1984,8 @@ int main(int argc, char **argv)
 		menu.version = menu_version;
 		menu.set_version = switch_version;
 		menu.install_update = menu_install_update;
+		menu.apply_hq_music = menu_apply_hq_music;
+		menu.hq_music_status = hq_songs_status;
 		menu_init(&menu);
 		if (options.main_menu)
 			menu_open_front();
@@ -1959,6 +1998,8 @@ int main(int argc, char **argv)
 		audio_open();
 	if (audio)
 		audio_restart();
+	if (options.hq_music)
+		hq_songs_open(options.hq_music_path);    /* (the player's disc: its tracks read as their songs come) */
 	SDL_SetHint(SDL_HINT_TIMER_RESOLUTION, "1");
 	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 
@@ -2130,7 +2171,7 @@ int main(int argc, char **argv)
 					crash_log_not_replayable("a cheat was on");
 				}
 				if (fast || boot)
-					cave_sound_drop();
+					audio_unheard();
 				else
 					audio_queue();
 				video_latch_sprites();    /* (VBLANK: the 013 takes the sprites) */
@@ -2215,6 +2256,7 @@ int main(int argc, char **argv)
 		replay_stop();
 	eeprom_keep(true);
 	stats_save();
+	hq_songs_close();
 	file_save_flush();    /* (the files still waiting for file_save's helper written before the program ends) */
 	crash_log_finish();
 	if (audio)

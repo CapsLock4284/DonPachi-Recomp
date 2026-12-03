@@ -28,6 +28,13 @@ SDL_GameControllerDB (zlib license)
   see gamecontrollerdb.txt in this folder.
   https://github.com/mdqinc/SDL_GameControllerDB
 
+libchdr (BSD 3-Clause), with LZMA SDK (public domain), miniz (Unlicense),
+Zstandard (BSD) and dr_flac (public domain / MIT-0)
+  Reading your own disc's .chd, and FLAC files, for SOUND > HQ MUSIC.
+  Copyright Romain Tisserand; Zstandard Copyright (c) Meta Platforms, Inc.
+  and affiliates: see libchdr.txt and zstd.txt in this folder.
+  https://github.com/rtissera/libchdr
+
 Chakra Petch (SIL Open Font License 1.1)
   The gadget side panels' lettering (SETTINGS > GRAPHICS > SIDE PANELS:
   GADGETS), drawn from the font's outlines built into the program. Copyright

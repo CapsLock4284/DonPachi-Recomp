@@ -100,6 +100,9 @@ version: [CHANGELOG.md](CHANGELOG.md).
   them from the main menu's REPLAYS, with pause and frame-by-frame stepping; rename or delete them there
 - **Lifetime statistics**: games, play time, clears, bosses, deaths, bombs, bees, best chain and scores, per ship and
   per area (arcade games only)
+- **HQ music**: the Saturn's or PlayStation's soundtrack in place of the arcade's (SETTINGS > SOUND > HQ MUSIC),
+  from your own disc (`.chd`, `.cue`/`.bin`, a `.zip` of its WAV tracks as Final Burn's, or WAV/FLAC files) in a
+  `music` folder beside the game: each song starts and loops where the arcade's does
 - **Menu tooltips** on the side panel, explaining each option
 - **Graphics:** a CRT look (a curved screen with scanlines, phosphor stripes and glow), pixel-art filters (Scale2x,
   Scale3x, xBR 2x/3x/4x, MMPX), on the whole picture or on each layer and the sprites apart, scaling modes,

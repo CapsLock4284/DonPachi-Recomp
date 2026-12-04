@@ -6,6 +6,10 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
+Nothing yet.
+
+## v0.18.0 (2026-12-03)
+
 ### Added
 - **HQ MUSIC: the Saturn's or PlayStation's soundtrack** (GitHub issue #8): SETTINGS > SOUND > HQ MUSIC plays the
   home versions' CD music in place of the arcade's, in stereo, from your own disc in the `music` folder beside the

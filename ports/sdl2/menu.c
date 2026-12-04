@@ -56,7 +56,8 @@
 
 enum { PAGE_MAIN, PAGE_CONTROLS, PAGE_GRAPHICS, PAGE_GAME, PAGE_CHEATS, PAGE_DEBUG, PAGE_FRONT, PAGE_TRAINING,
 	PAGE_ACHIEVEMENTS, PAGE_STATS, PAGE_REPLAYS, PAGE_SAVE_REPLAY, PAGE_REPLAY_MENU, PAGE_RENAME, PAGE_DELETE,
-	PAGE_UPDATE, PAGE_SOUND, PAGE_ARCADE, PAGE_EXTRACT };
+	PAGE_UPDATE, PAGE_SOUND, PAGE_ARCADE, PAGE_EXTRACT, PAGE_STATES, PAGE_STATE_MENU, PAGE_STATE_DELETE,
+	PAGE_STATE_RENAME };
 enum { NAV_NONE, NAV_UP, NAV_DOWN, NAV_LEFT, NAV_RIGHT, NAV_CHOOSE, NAV_BACK, NAV_CLOSE };
 
 enum
@@ -115,11 +116,14 @@ enum
 	ITEM_EXTRACT_MUSIC,           /* the sound's: a disc's music copied into the music folder (music_extract.h) */
 	ITEM_FAST_FORWARD_KEY = 90,   /* the hotkeys (both players': [hotkeys]): fast forward, save state, load state */
 	ITEM_SAVE_STATE_KEY, ITEM_LOAD_STATE_KEY, ITEM_SLOT_PREVIOUS_KEY, ITEM_SLOT_NEXT_KEY,
+	ITEM_STATE_SAVE_HERE, ITEM_STATE_LOAD_IT, ITEM_STATE_RENAME, ITEM_STATE_DELETE, ITEM_STATE_DELETE_YES,
+	                              /* a save state's slot chosen (95-99: past the hotkeys, before the actions) */
 	ITEM_ACTION = 100,            /* + an action: a player's key and button for it */
 	ITEM_CHEAT = 200,             /* + a cheat of the cheat file (cave/cheats.h) */
 	ITEM_ACHIEVEMENT = 400,       /* + an achievement (achievements.h) */
 	ITEM_STAT = 500,              /* + a line of the statistics page (stats.h) */
-	ITEM_REPLAY = 600             /* + a replay of the replays page's list */
+	ITEM_REPLAY = 600,            /* + a replay of the replays page's list */
+	ITEM_STATE = 1000             /* + a save state's slot (STATE_SLOTS) */
 };
 
 static const char *const action_labels[ACTIONS] = {
@@ -147,8 +151,15 @@ static bool is_stat(int item)
 
 static bool is_replay(int item)
 {
-	return item >= ITEM_REPLAY;
+	return item >= ITEM_REPLAY && item < ITEM_STATE;
 }
+
+static bool is_state(int item)
+{
+	return item >= ITEM_STATE && item < ITEM_STATE + STATE_SLOTS;
+}
+
+#define STATE_ROWS 15                     /* the save states' list: the slots shown at once (left / right: as many) */
 
 static int achievements_from = PAGE_FRONT;    /* the page the achievements page was opened from */
 static int stats_from = PAGE_FRONT;           /* the page the statistics page was opened from */
@@ -157,8 +168,11 @@ static replay_info replays[REPLAYS_LISTED];    /* the replays page's list, as it
 static int replay_count;
 static int after_question = MENU_AFTER_RESUME;    /* what follows the replay question */
 static int replay_chosen;                 /* the replays page's: the one chosen (replays[]) */
-static char new_name[REPLAY_NAME_MOST + 1];    /* RENAME's name being written, and where in it */
+static char new_name[(REPLAY_NAME_MOST > STATE_NAME_MAX ? REPLAY_NAME_MOST : STATE_NAME_MAX) + 1];
+                                          /* RENAME's name being written (a replay's or a save state's), where in it */
 static int name_at;
+static int name_most = REPLAY_NAME_MOST;  /* its letters at most */
+static int state_chosen;                  /* the save states' page: the slot whose page is up */
 static unsigned blink;                    /* menu_tick's count: RENAME's cursor blinks with it */
 
 /* the hotkeys' entries on the controls page */
@@ -243,10 +257,10 @@ static void build_items(void)
 		static const int settings_items[] = { ITEM_TIMING, ITEM_HITBOX, ITEM_SOUND, ITEM_GAME,
 			ITEM_GRAPHICS, ITEM_CONTROLS, ITEM_BACK };
 
-		/* (a training game's: its place again and its page at the top, no RESET or save states: the training
-		   is its own save state, F5 / F8 still there) */
+		/* (a training game's: its place again and its page at the top, no RESET; its save states too: one loaded
+		   goes on as a training game, RETRY to its place) */
 		static const int training_game_items[] = { ITEM_RESUME, ITEM_RETRY_TRAINING, ITEM_SAVE_REPLAY, ITEM_TRAINING_MENU,
-			ITEM_TIMING,
+			ITEM_SAVE_STATE, ITEM_LOAD_STATE, ITEM_STATE_SLOT, ITEM_TIMING,
 			ITEM_HITBOX, ITEM_SOUND, ITEM_GAME, ITEM_GRAPHICS, ITEM_CONTROLS, ITEM_MAIN_MENU, ITEM_QUIT };
 
 		if (front)
@@ -302,6 +316,30 @@ static void build_items(void)
 	}
 	else if (page == PAGE_EXTRACT)
 		items[item_count++] = ITEM_BACK;
+	else if (page == PAGE_STATES)
+	{
+		for (int slot = 0; slot < STATE_SLOTS; slot++)
+			items[item_count++] = ITEM_STATE + slot;
+		items[item_count++] = ITEM_BACK;
+	}
+	else if (page == PAGE_STATE_MENU)
+	{
+		items[item_count++] = ITEM_STATE_SAVE_HERE;
+		if (host.state_used(state_chosen))
+		{
+			items[item_count++] = ITEM_STATE_LOAD_IT;
+			items[item_count++] = ITEM_STATE_RENAME;
+			items[item_count++] = ITEM_STATE_DELETE;
+		}
+		items[item_count++] = ITEM_BACK;
+	}
+	else if (page == PAGE_STATE_DELETE)
+	{
+		items[item_count++] = ITEM_DELETE_NO;
+		items[item_count++] = ITEM_STATE_DELETE_YES;
+	}
+	else if (page == PAGE_STATE_RENAME)
+		items[item_count++] = ITEM_STATE_RENAME;    /* (the name typed is drawn instead) */
 	else if (page == PAGE_UPDATE)
 	{
 		/* (asked; while it downloads and installs, only BACK: the download goes on) */
@@ -759,6 +797,25 @@ static void replays_page(int at)
 	selected = at >= 0 && at < item_count ? at : 0;
 }
 
+/* the save states' list, on the slot at 'at' */
+static void states_page(int at)
+{
+	page = PAGE_STATES;
+	build_items();
+	selected = at >= 0 && at < STATE_SLOTS ? at : 0;
+}
+
+/* a slot's page, on the entry 'on' (or the first) */
+static void state_menu_page(int on)
+{
+	page = PAGE_STATE_MENU;
+	build_items();
+	for (selected = 0; selected < item_count - 1 && items[selected] != on; selected++)
+		;
+	if (items[selected] != on)
+		selected = 0;
+}
+
 static void choose(int item)
 {
 	switch (item)
@@ -825,6 +882,7 @@ static void choose(int item)
 	case ITEM_RENAME:
 		snprintf(new_name, sizeof(new_name), "%s", replays[replay_chosen].name);
 		name_at = (int)strlen(new_name);
+		name_most = REPLAY_NAME_MOST;
 		page = PAGE_RENAME;
 		selected = 0;
 		build_items();
@@ -834,8 +892,42 @@ static void choose(int item)
 		selected = 0;
 		build_items();
 		break;
+	case ITEM_STATE_SLOT:
+		states_page(host.state_slot(0));
+		break;
+	case ITEM_STATE_SAVE_HERE:
+	case ITEM_STATE_LOAD_IT:
+		host.state_slot(state_chosen - host.state_slot(0));
+		close_menu();
+		host.state(item == ITEM_STATE_SAVE_HERE);
+		break;
+	case ITEM_STATE_RENAME:
+		snprintf(new_name, sizeof(new_name), "%s", host.state_name(state_chosen));
+		name_at = (int)strlen(new_name);
+		name_most = STATE_NAME_MAX;
+		if (name_at > name_most)
+			new_name[name_at = name_most] = '\0';
+		page = PAGE_STATE_RENAME;
+		selected = 0;
+		build_items();
+		break;
+	case ITEM_STATE_DELETE:
+		page = PAGE_STATE_DELETE;
+		selected = 0;    /* (on NO) */
+		build_items();
+		break;
+	case ITEM_STATE_DELETE_YES:
+		host.state_delete(state_chosen);
+		menu_notice("STATE DELETED");
+		states_page(state_chosen);
+		break;
 	case ITEM_DELETE_YES:
 	case ITEM_DELETE_NO:
+		if (page == PAGE_STATE_DELETE)
+		{
+			state_menu_page(ITEM_STATE_DELETE);    /* (NO: back to the slot's page) */
+			break;
+		}
 		if (item == ITEM_DELETE_YES)
 			menu_notice(replay_delete(replays[replay_chosen].file) ? "REPLAY DELETED" : "COULD NOT DELETE IT");
 		replays_page(item == ITEM_DELETE_YES ? -1 : replay_chosen);
@@ -983,6 +1075,20 @@ static void choose(int item)
 			replays_page(replay_chosen);
 			break;
 		}
+		if (page == PAGE_STATE_MENU)
+		{
+			states_page(state_chosen);
+			break;
+		}
+		if (page == PAGE_STATES)
+		{
+			/* (back to the options, on STATE SLOT) */
+			page = PAGE_MAIN;
+			build_items();
+			for (selected = 0; selected < item_count - 1 && items[selected] != ITEM_STATE_SLOT; selected++)
+				;
+			break;
+		}
 		if (page == PAGE_REPLAYS)
 		{
 			page = PAGE_FRONT;
@@ -1031,6 +1137,14 @@ static void choose(int item)
 	default:
 		if (is_stat(item))
 			break;    /* (a line to read) */
+		if (is_state(item))
+		{
+			/* (the slot chosen is the one F5 and F8 use from now on too) */
+			state_chosen = item - ITEM_STATE;
+			host.state_slot(state_chosen - host.state_slot(0));
+			state_menu_page(-1);
+			break;
+		}
 		if (is_replay(item))
 		{
 			replay_chosen = item - ITEM_REPLAY;
@@ -1057,7 +1171,7 @@ static void name_insert(char letter)
 {
 	const int length = (int)strlen(new_name);
 
-	if (length >= REPLAY_NAME_MOST || !strchr(name_letters, letter) || !letter)
+	if (length >= name_most || !strchr(name_letters, letter) || !letter)
 		return;
 	memmove(new_name + name_at + 1, new_name + name_at, (size_t)(length - name_at + 1));
 	new_name[name_at++] = letter;
@@ -1073,6 +1187,25 @@ static void name_delete(void)
 
 static void name_done(bool keep)
 {
+	if (page == PAGE_STATE_RENAME)
+	{
+		/* (a save state's: its spaces at the ends left off; none, the name made from the game again) */
+		if (keep)
+		{
+			char name[STATE_NAME_MAX + 1];
+			int from = 0, to = (int)strlen(new_name);
+
+			while (new_name[from] == ' ')
+				from++;
+			while (to > from && new_name[to - 1] == ' ')
+				to--;
+			snprintf(name, sizeof(name), "%.*s", to - from, new_name + from);
+			host.state_rename(state_chosen, name);
+			menu_notice("STATE RENAMED");
+		}
+		state_menu_page(ITEM_STATE_RENAME);
+		return;
+	}
 	if (keep)
 		menu_notice(replay_rename(replays[replay_chosen].file, new_name) ? "REPLAY RENAMED" : "COULD NOT RENAME IT");
 	if (keep)
@@ -1100,7 +1233,7 @@ static void rename_navigate(int nav)
 
 		if (name_at >= length)
 		{
-			if (length >= REPLAY_NAME_MOST)
+			if (length >= name_most)
 				break;
 			new_name[length] = 'A';
 			new_name[length + 1] = '\0';
@@ -1114,7 +1247,7 @@ static void rename_navigate(int nav)
 			name_at--;
 		break;
 	case NAV_RIGHT:
-		if (name_at < length && name_at < REPLAY_NAME_MOST - 1)
+		if (name_at < length && name_at < name_most - 1)
 			name_at++;
 		break;
 	case NAV_CHOOSE:
@@ -1133,12 +1266,12 @@ static void navigate(int nav)
 {
 	const int item = items[selected];
 
-	if (page == PAGE_RENAME)
+	if (page == PAGE_RENAME || page == PAGE_STATE_RENAME)
 	{
 		rename_navigate(nav);
 		return;
 	}
-	if (page == PAGE_DELETE && (nav == NAV_BACK || nav == NAV_CLOSE))
+	if ((page == PAGE_DELETE || page == PAGE_STATE_DELETE) && (nav == NAV_BACK || nav == NAV_CLOSE))
 	{
 		ui_sound_play(UI_SOUND_BACK);
 		choose(ITEM_DELETE_NO);
@@ -1163,7 +1296,16 @@ static void navigate(int nav)
 		break;
 	case NAV_LEFT:
 	case NAV_RIGHT:
-		if (page == PAGE_CONTROLS && item != ITEM_DEADZONE)
+		if (page == PAGE_STATES)
+		{
+			/* (a page of the list at a time: right down STATE_ROWS slots, left up as many) */
+			selected += nav == NAV_RIGHT ? STATE_ROWS : -STATE_ROWS;
+			if (selected < 0)
+				selected = 0;
+			if (selected > item_count - 1)
+				selected = item_count - 1;
+		}
+		else if (page == PAGE_CONTROLS && item != ITEM_DEADZONE)
 			player ^= 1;
 		else
 			change(item, nav == NAV_RIGHT ? 1 : -1, false);
@@ -1239,6 +1381,9 @@ static const char *item_help(int item)
 		return "TOTALS FROM EVERY ARCADE GAME YOU HAVE PLAYED. KEPT IN DONPACHI.STATS BESIDE THE GAME.";
 	if (is_replay(item))
 		return "A SAVED REPLAY. A: WATCH, RENAME OR DELETE IT. T IS A TRAINING RUN, A THE AREA REACHED.";
+	if (is_state(item))
+		return "A SAVE STATE'S SLOT (F5 AND F8 USE IT FROM NOW ON). A: SAVE HERE, OR LOAD, RENAME OR DELETE WHAT IT "
+			"HOLDS. LEFT / RIGHT: 15 SLOTS UP OR DOWN. KEPT UNTIL THE GAME CLOSES.";
 	if (is_arcade_setting(item))
 		return arcade_settings[item - ITEM_A_CONTINUE].help;
 	switch (item)
@@ -1342,7 +1487,17 @@ static const char *item_help(int item)
 	case ITEM_LOAD_STATE:
 		return "BACK TO THE CHOSEN SLOT'S SAVED STATE (F8).";
 	case ITEM_STATE_SLOT:
-		return "WHICH OF THE 5 SAVE STATES SAVE AND LOAD USE (F6 / F7). THEY ARE KEPT UNTIL THE GAME CLOSES.";
+		return "WHICH OF THE 100 SAVE STATES SAVE AND LOAD USE (LEFT / RIGHT, F6 / F7). A: THE LIST, TO SAVE, LOAD, "
+			"NAME OR DELETE THEM. KEPT UNTIL THE GAME CLOSES; IN TRAINING TOO.";
+	case ITEM_STATE_SAVE_HERE:
+		return "KEEPS THE GAME AS IT IS NOW IN THIS SLOT (WHAT IT HELD BEFORE GOES; A NAME YOU GAVE IT STAYS).";
+	case ITEM_STATE_LOAD_IT:
+		return "BACK TO THIS SLOT'S SAVED STATE. ONE SAVED IN TRAINING GOES ON AS A TRAINING GAME, RETRY TO ITS PLACE.";
+	case ITEM_STATE_RENAME:
+		return "TYPE A NAME WITH THE KEYS, OR UP / DOWN FOR THE LETTER AND LEFT / RIGHT TO MOVE. ENTER OR A: KEEP IT. "
+			"ESC OR B: AS IT WAS. X OR BACKSPACE: TAKE A LETTER OUT. NO NAME: THE ONE MADE FROM THE GAME.";
+	case ITEM_STATE_DELETE:
+		return "EMPTIES THIS SLOT.";
 	case ITEM_GAME:
 		return "DIFFICULTY, FAST FORWARD SPEED, BIG HIT, ARCADE SETTINGS, FREE PLAY, HIGH SCORES, CHEATS AND MORE.";
 	case ITEM_DEBUG_TOOLS:
@@ -1447,6 +1602,14 @@ bool menu_help(const char **title, const char **text)
 	if (!open || capture >= 0 || page == PAGE_RENAME || selected >= item_count
 			|| !(*text = item_help(items[selected])))
 		return false;
+	if (is_state(items[selected]))
+	{
+		static char slot[16];
+
+		snprintf(slot, sizeof(slot), "SLOT %d", items[selected] - ITEM_STATE + 1);
+		*title = slot;
+		return true;
+	}
 	*title = item_label(items[selected]);
 	return true;
 }
@@ -1614,7 +1777,7 @@ bool menu_event(const SDL_Event *event)
 		SDL_free(event->drop.file);
 		return true;
 	}
-	if (page == PAGE_RENAME)
+	if (page == PAGE_RENAME || page == PAGE_STATE_RENAME)
 	{
 		/* typed: letters and digits (the text input), Backspace, Enter, Escape, the arrows; a gamepad's X deletes */
 		if (event->type == SDL_TEXTINPUT)
@@ -1896,6 +2059,20 @@ static const char *item_label(int item)
 		"MONITOR", "CRT CURVE", "OPPOSITE DIRS", "BACKGROUND DIM", "HQ MUSIC", "EXTRACT MUSIC"
 	};
 
+	if (is_state(item))
+	{
+		/* a slot: its number and name ("  7 AREA 3 TYPE-A") */
+		static char label[40];
+
+		snprintf(label, sizeof(label), "%3d %s", item - ITEM_STATE + 1, host.state_name(item - ITEM_STATE));
+		return label;
+	}
+	if (item >= ITEM_STATE_SAVE_HERE && item <= ITEM_STATE_DELETE_YES)
+	{
+		static const char *const names[] = { "SAVE HERE", "LOAD", "RENAME", "DELETE", "YES, DELETE IT" };
+
+		return names[item - ITEM_STATE_SAVE_HERE];
+	}
 	if (is_hotkey_item(item))
 	{
 		static const char *const names[] = { "FAST FWD", "SAVE STATE", "LOAD STATE", "PREV SLOT", "NEXT SLOT" };
@@ -1940,6 +2117,11 @@ static void item_value(int item, char *out, size_t size)
 	const settings *const s = host.options;
 
 	out[0] = '\0';
+	if (is_state(item))
+	{
+		snprintf(out, size, "%s", host.state_used(item - ITEM_STATE) ? "" : "EMPTY");
+		return;
+	}
 	switch (item)
 	{
 	case ITEM_FREE_PLAY:
@@ -2465,6 +2647,107 @@ static void draw_replay_pages(uint32_t *out)
 	put_hints(out, "A: CHOOSE", "B: BACK");
 }
 
+/* The save states' list (STATE_ROWS at a time, scrolled with the choice): each slot's number and name, EMPTY ones
+   grey; under it what the chosen one holds */
+static void draw_states(uint32_t *out)
+{
+	const int first = item_count <= STATE_ROWS || selected < STATE_ROWS / 2 ? 0
+		: selected > item_count - STATE_ROWS / 2 ? item_count - STATE_ROWS : selected - STATE_ROWS / 2;
+	char line[48];
+	int used = 0;
+
+	for (int slot = 0; slot < STATE_SLOTS; slot++)
+		used += host.state_used(slot);
+	put_centre(out, PANEL_TOP + 1, "SAVE STATES", GOLD);
+	snprintf(line, sizeof(line), "%d OF %d USED", used, STATE_SLOTS);
+	put_centre_y(out, (PANEL_TOP + 2) * 8 + 3, line, GREY);
+	for (int row = 0; row < STATE_ROWS && first + row < item_count; row++)
+	{
+		const int index = first + row, item = items[index], y = (PANEL_TOP + 4) * 8 + row * 12;
+		const bool chosen = index == selected;
+
+		if (chosen)
+			put_char_y(out, PANEL_LEFT + 1, y, '>', GOLD);
+		if (item == ITEM_BACK)
+		{
+			put_text_y(out, PANEL_LEFT + 3, y, "BACK", chosen ? GOLD : WHITE);
+			continue;
+		}
+		{
+			const bool in_use = host.state_used(item - ITEM_STATE);
+
+			put_text_y(out, PANEL_LEFT + 3, y, item_label(item), chosen ? GOLD : in_use ? WHITE : GREY);
+			if (!in_use)
+				put_right_y(out, PANEL_RIGHT, y, "EMPTY", chosen ? CYAN : GREY);
+		}
+	}
+	if (selected < item_count && is_state(items[selected]) && host.state_used(items[selected] - ITEM_STATE))
+	{
+		const int slot = items[selected] - ITEM_STATE, y = (PANEL_TOP + 4) * 8 + STATE_ROWS * 12 + 6;
+
+		for (int at = 0; at < 2; at++)
+		{
+			const char *const text = host.state_detail(slot, at);
+
+			if (text)
+				put_centre_y(out, y + at * 12, text, at == 0 ? CYAN : GREY);
+		}
+	}
+	put_hints(out, "A: CHOOSE   <>: 15 SLOTS", "B: BACK");
+}
+
+/* A slot chosen: its name and what it holds, then SAVE HERE, LOAD, RENAME, DELETE, BACK; RENAME's name being written;
+   DELETE's question */
+static void draw_state_pages(uint32_t *out)
+{
+	char line[48];
+	int y = (PANEL_TOP + 3) * 8;
+
+	snprintf(line, sizeof(line), page == PAGE_STATE_RENAME ? "NAME SLOT %d" : page == PAGE_STATE_DELETE
+		? "DELETE SLOT %d" : "SLOT %d", state_chosen + 1);
+	put_centre(out, PANEL_TOP + 1, line, GOLD);
+	if (host.state_used(state_chosen))
+	{
+		put_centre_y(out, y, host.state_name(state_chosen), WHITE);
+		for (int at = 0; at < 2; at++)
+		{
+			const char *const text = host.state_detail(state_chosen, at);
+
+			if (text)
+				put_centre_y(out, y + 12 + at * 12, text, at == 0 ? CYAN : GREY);
+		}
+	}
+	else
+		put_centre_y(out, y, "EMPTY", GREY);
+	y += 48;
+	if (page == PAGE_STATE_RENAME)
+	{
+		/* the name in a box, the cursor under its letter */
+		const int width = STATE_NAME_MAX * 8, left = (PICTURE_W - width) / 2;
+
+		put_centre_y(out, y, "ITS NAME", GREY);
+		y += 14;
+		fill(out, left - 4, y - 4, left + width + 4, y + 12, 0x2A2A44u);
+		fill(out, left - 3, y - 3, left + width + 3, y + 11, 0x0C0C1Cu);
+		for (int at = 0; new_name[at]; at++)
+			put_glyph(out, left + at * 8, y, new_name[at], WHITE, 1);
+		if ((blink / 16) % 2 == 0)
+			fill(out, left + name_at * 8, y + 9, left + name_at * 8 + 7, y + 10, GOLD);
+		put_centre_y(out, y + 22, "UP / DOWN: A LETTER", GREY);
+		put_centre_y(out, y + 33, "OR TYPE IT", GREY);
+		put_centre_y(out, y + 44, "NONE: THE NAME MADE FOR IT", GREY);
+		put_hints(out, "A/ENTER: OK  X/BKSP: DEL", "B/ESC: CANCEL");
+		return;
+	}
+	if (page == PAGE_STATE_DELETE)
+	{
+		put_centre_y(out, y, "DELETE THIS SAVE STATE?", RED);
+		y += 18;
+	}
+	draw_item_rows(out, y + 6);
+	put_hints(out, "A: CHOOSE", "B: BACK");
+}
+
 /* a line of 'text' broken into lines of at most 'width' at its spaces, centred from 'y' 'step' apart: the 'y' after */
 static int put_wrapped_centre(uint32_t *out, int y, int step, const char *text, int width, uint32_t colour)
 {
@@ -2664,6 +2947,16 @@ void menu_draw(const uint32_t *game, uint32_t *out)
 	else if (page == PAGE_EXTRACT)
 	{
 		draw_extract(out);
+		return;
+	}
+	else if (page == PAGE_STATES)
+	{
+		draw_states(out);
+		return;
+	}
+	else if (page == PAGE_STATE_MENU || page == PAGE_STATE_DELETE || page == PAGE_STATE_RENAME)
+	{
+		draw_state_pages(out);
 		return;
 	}
 	else if (page == PAGE_UPDATE)

@@ -51,10 +51,11 @@
  *          the options' MAIN MENU. The game starts (from its reset) with START GAME.
  *    Training: the main menu's TRAINING (training.h; [training]): an area, its start or its boss (area 10's true
  *          boss too), the ship and power; the game goes straight there, a save state made there, and a miss goes
- *          back to it (retry_on_miss); F5 keeps another place to go back to. No high scores.
+ *          back to it (retry_on_miss); F5 keeps another place to go back to (in its slot). No high scores.
  *    Save states: F5 keeps the game as it is now, F8 goes back to it ([hotkeys] save_state, load_state; or the
- *          options menu), in the chosen slot of 5 (F6 / F7, the options' STATE SLOT), in memory until the program
- *          closes. A game that went back to one keeps no high score.
+ *          options menu), in the chosen slot of 100 (F6 / F7; the options' STATE SLOT lists them, to name or
+ *          delete), in memory until the program closes; in a training game too (loaded, the training goes on from
+ *          it, RETRY to its own place). A game that went back to one keeps no high score.
  *    High scores: kept in donpachi.hiscore beside the program (hiscore.h; the options menu's SAVE HIGH SCORES, or
  *          [game] save_high_scores); not saved in a game that had a cheat on or went back to a save state.
  *    Cheats: the options menu's GAME OPTIONS > CHEATS turns them on and off for the run (or --cheat): the port's own
@@ -1240,25 +1241,169 @@ static void menu_apply_timing(void)
 
 /* ---- the save states (cave/program.h): STATE_SLOTS of them, in memory, until the program closes ---- */
 
-static program_state *slot_states[STATE_SLOTS];
-static void *slot_panels[STATE_SLOTS];    /* (the side panels' run, as it was: widgets.h) */
+/* a training game's place (RETRY TRAINING goes back to it), with its setup (its attempts' replays begin there): shared
+   by the training and the save states taken in it, kept while one of them is; one of those loaded, the training goes
+   on from it (save states in training, as DoDonPachi Recomp's issue #7) */
+typedef struct
+{
+	program_state *state;
+	void *panels;               /* (the side panels' run there: widgets.h) */
+	training_setup setup;
+	int refs;
+} kept_place;
+
+static kept_place *training_now;    /* the training game's (or the last one's) */
+
+static kept_place *place_kept(kept_place *place)
+{
+	if (place)
+		place->refs++;
+	return place;
+}
+
+static void place_let_go(kept_place *place)
+{
+	if (place && --place->refs == 0)
+	{
+		program_state_free(place->state);
+		free(place->panels);
+		free(place);
+	}
+}
+
+static struct
+{
+	program_state *state;
+	void *panels;                   /* (the side panels' run, as it was: widgets.h) */
+	char name[STATE_NAME_MAX + 1];
+	char made[STATE_NAME_MAX + 1];  /* the name made from the game (the name again when the player's is cleared) */
+	bool named;                     /* the player's own name (kept when the slot is saved over), not the one made */
+	kept_place *place;              /* saved in a training game: its place (NULL: an arcade game's) */
+	char detail[2][32];             /* what it holds, for the menu: the ship and area, the score and when */
+} slots[STATE_SLOTS];
 static int state_slot;             /* the slot save and load use */
-#define save_state slot_states[state_slot]
-#define save_state_panels slot_panels[state_slot]
+static int training_retry = -1;    /* a training game's: the slot a miss goes back to (the last saved or loaded in it,
+                                      as F5 always set it), or -1: its place */
 static bool state_loaded;          /* this game went back to a save state, or had a cheat on: its scores are not kept
                                       (hiscore.h) */
+static bool ship_was_alive;
+static int retry_in;               /* frames to the retry, after a miss */
+static unsigned training_stage;    /* the stage the training game is in: when it changes (past the area's BONUS
+                                      screen), the training game is over */
 
 static void state_put_back(const program_state *state, const void *panels);
-static bool slot_is_place[STATE_SLOTS];    /* the slot's state is the training's place (F5 not used since): a retry
-                                              from it is a replay's start again */
-#define save_state_is_place slot_is_place[state_slot]
+
+static void slot_clear(int slot)
+{
+	program_state_free(slots[slot].state);
+	free(slots[slot].panels);
+	place_let_go(slots[slot].place);
+	memset(&slots[slot], 0, sizeof(slots[slot]));
+	if (training_retry == slot)
+		training_retry = -1;
+}
+
+static unsigned ram_word(uint32_t address)
+{
+	return *(const uint16_t *)cave_work_ram_at(address, 2);
+}
+
+/* a score as the game shows it, with commas */
+static void score_with_commas(uint32_t value, char *out, size_t size)
+{
+	char digits[16], grouped[24];
+	const int length = snprintf(digits, sizeof(digits), "%lu", (unsigned long)value);
+	int put = 0;
+
+	for (int at = 0; at < length; at++)
+	{
+		grouped[put++] = digits[at];
+		if ((length - 1 - at) % 3 == 0 && at < length - 1)
+			grouped[put++] = ',';
+	}
+	grouped[put] = '\0';
+	snprintf(out, size, "%s", grouped);
+}
+
+/* the slot's name made from the game as it is (its area and ship; TR for a training game's), and its lines for the
+   menu */
+static void slot_describe(int slot)
+{
+	const unsigned stage = ram_word(0x101A40u), loop = ram_word(0x101A42u);
+	const unsigned ship = ram_word(0x102158u + 0x1Cu) % 3u;
+	const bool playing = game_mode_playing(), training = slots[slot].place != NULL;
+	const uint32_t bcd = ram_word(0x10177Au) << 16 | ram_word(0x10177Cu);
+	uint32_t points = 0;
+	char where[16], score[24];
+	const time_t now = time(NULL);
+	const struct tm *const local = localtime(&now);
+
+	for (int digit = 7; digit >= 0; digit--)
+		points = points * 10u + (bcd >> (digit * 4) & 15u);
+	if (!playing)
+		snprintf(where, sizeof(where), "NO GAME");
+	else if (stage < 5u && loop < 2u)
+		snprintf(where, sizeof(where), "AREA %u", loop * 5u + stage + 1u);
+	else
+		snprintf(where, sizeof(where), "ALL CLEAR");    /* (past area 10: its ending) */
+	if (playing)
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s%s TYPE-%c", training ? "TR " : "", where, 'A' + ship);
+	else
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "NO GAME");
+	snprintf(slots[slot].made, sizeof(slots[slot].made), "%s", slots[slot].name);
+	slots[slot].named = false;
+	score_with_commas(points, score, sizeof(score));
+	if (playing)
+		snprintf(slots[slot].detail[0], sizeof(slots[slot].detail[0]), "%sTYPE-%c  %s", training ? "TRAINING  " : "",
+			'A' + ship, where);
+	else
+		snprintf(slots[slot].detail[0], sizeof(slots[slot].detail[0]), "NO GAME");
+	if (local)
+		snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), "%s  %02d:%02d", score, local->tm_hour,
+			local->tm_min);
+	else
+		snprintf(slots[slot].detail[1], sizeof(slots[slot].detail[1]), "%s", score);
+}
+
+/* A save state taken in a training game, loaded when that training isn't the one going on: its training again, from
+   its place (RETRY to it, its attempts' replays from it), the state put back after */
+static void training_go_on(kept_place *place)
+{
+	place_let_go(training_now);
+	training_now = place_kept(place);
+	program_state_load(place->state);
+	replay_begin_training(&place->setup);    /* (at the place: the next attempt's replay begins there) */
+	training_active = true;
+	training_stage = ram_word(0x101A40u);
+}
+
+static void slot_load(int slot)
+{
+	kept_place *const place = slots[slot].place;
+
+	if (place && (!training_active || place != training_now))
+		training_go_on(place);
+	else if (!place)
+		training_active = false;    /* (an arcade game's state: not a training game now) */
+	state_put_back(slots[slot].state, slots[slot].panels);
+	if (place)
+	{
+		training_retry = slot;    /* (a miss comes back here, as to the place before) */
+		ship_was_alive = true;
+		retry_in = 0;
+	}
+}
 
 static void state_action(bool save)
 {
+	char text[48];
+
 	if (save)
 	{
 		program_state *const state = program_state_save();
 		void *const panels = widgets_state_save();
+		char name[STATE_NAME_MAX + 1];
+		const bool named = slots[state_slot].named;
 
 		if (!state || !panels)
 		{
@@ -1267,34 +1412,33 @@ static void state_action(bool save)
 			menu_notice("NO MEMORY FOR A SAVE STATE");
 			return;
 		}
-		program_state_free(save_state);
-		free(save_state_panels);
-		save_state = state;
-		save_state_panels = panels;
-		save_state_is_place = false;
+		snprintf(name, sizeof(name), "%s", slots[state_slot].name);
+		slot_clear(state_slot);
+		slots[state_slot].state = state;
+		slots[state_slot].panels = panels;
+		slots[state_slot].place = training_active ? place_kept(training_now) : NULL;
+		slot_describe(state_slot);
+		if (named)
 		{
-			char text[32];
-
-			snprintf(text, sizeof(text), "STATE SAVED (SLOT %d)", state_slot + 1);
-			menu_notice(text);
+			/* (the player's name kept: saved over, it is still theirs) */
+			snprintf(slots[state_slot].name, sizeof(slots[state_slot].name), "%s", name);
+			slots[state_slot].named = true;
 		}
+		if (training_active)
+			training_retry = state_slot;    /* (a miss goes back here now: F5 in training, as before) */
+		snprintf(text, sizeof(text), "STATE SAVED (SLOT %d)", state_slot + 1);
+		menu_notice(text);
 		return;
 	}
-	if (!save_state)
+	if (!slots[state_slot].state)
 	{
-		char text[32];
-
 		snprintf(text, sizeof(text), "SLOT %d IS EMPTY", state_slot + 1);
 		menu_notice(text);
 		return;
 	}
-	state_put_back(save_state, save_state_panels);
-	{
-		char text[32];
-
-		snprintf(text, sizeof(text), "STATE LOADED (SLOT %d)", state_slot + 1);
-		menu_notice(text);
-	}
+	slot_load(state_slot);
+	snprintf(text, sizeof(text), "STATE LOADED (SLOT %d)", state_slot + 1);
+	menu_notice(text);
 }
 
 /* The save states' slot, moved by 'step' (0: as it is): the one now (the menu's STATE SLOT, F6 / F7) */
@@ -1306,16 +1450,51 @@ static int state_slot_step(int step)
 
 static bool state_slot_used(int slot)
 {
-	return slot >= 0 && slot < STATE_SLOTS && slot_states[slot] != NULL;
+	return slot >= 0 && slot < STATE_SLOTS && slots[slot].state != NULL;
 }
 
-/* F6 / F7: the slot before or after, told on the screen */
+static const char *state_slot_name(int slot)
+{
+	return state_slot_used(slot) ? slots[slot].name : "";
+}
+
+static const char *state_slot_detail(int slot, int line)
+{
+	return state_slot_used(slot) && line >= 0 && line < 2 && slots[slot].detail[line][0] ? slots[slot].detail[line]
+		: NULL;
+}
+
+static void state_slot_rename(int slot, const char *name)
+{
+	if (!state_slot_used(slot))
+		return;
+	if (name[0])
+	{
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s", name);
+		slots[slot].named = true;
+	}
+	else
+	{
+		/* (no name: the one made from the game again) */
+		snprintf(slots[slot].name, sizeof(slots[slot].name), "%s", slots[slot].made);
+		slots[slot].named = false;
+	}
+}
+
+static void state_slot_delete(int slot)
+{
+	if (slot >= 0 && slot < STATE_SLOTS)
+		slot_clear(slot);
+}
+
+/* F6 / F7: the slot before or after, told on the screen (its name, or EMPTY) */
 static void state_slot_hotkey(int step)
 {
-	char text[32];
+	char text[48];
 
 	state_slot_step(step);
-	snprintf(text, sizeof(text), "STATE SLOT %d%s", state_slot + 1, save_state ? "" : " (EMPTY)");
+	snprintf(text, sizeof(text), "SLOT %d: %s", state_slot + 1, slots[state_slot].state ? slots[state_slot].name
+		: "EMPTY");
 	menu_notice(text);
 }
 
@@ -1350,14 +1529,6 @@ static void state_put_back(const program_state *state, const void *panels)
 	state_loaded = true;
 }
 
-static program_state *training_place;    /* the training game's place as it began (RETRY TRAINING: F5 does not
-                                            change it, as it does the retry on a miss's) */
-static void *training_place_panels;
-static bool ship_was_alive;
-static int retry_in;               /* frames to the retry, after a miss */
-static unsigned training_stage;    /* the stage the training game is in: when it changes (past the area's BONUS
-                                      screen), the training game is over */
-
 static bool in_training(void)
 {
 	return training_active;
@@ -1384,16 +1555,16 @@ static bool menu_training(void)
 	training_hud();
 	widgets_reset();
 	widgets_begin_game();
-	program_state_free(save_state);
-	free(save_state_panels);
-	save_state = program_state_save();
-	save_state_panels = widgets_state_save();
 	state_loaded = true;    /* (no high score from training) */
-	program_state_free(training_place);
-	free(training_place_panels);
-	training_place = program_state_save();
-	training_place_panels = widgets_state_save();
-	save_state_is_place = true;
+	place_let_go(training_now);
+	if ((training_now = calloc(1, sizeof(*training_now))) != NULL)
+	{
+		training_now->state = program_state_save();
+		training_now->panels = widgets_state_save();
+		training_now->setup = setup;
+		training_now->refs = 1;
+	}
+	training_retry = -1;    /* (a miss goes back to the place, until F5 keeps another) */
 	replay_begin_training(&setup);    /* (each attempt from the place recorded, to keep as a replay) */
 	training_active = true;
 	ship_was_alive = true;
@@ -1415,9 +1586,9 @@ static bool menu_training(void)
 /* The options' RETRY TRAINING: the training game's place again */
 static void menu_retry_training(void)
 {
-	if (!training_active || !training_place)
+	if (!training_active || !training_now || !training_now->state)
 		return;
-	state_put_back(training_place, training_place_panels);
+	state_put_back(training_now->state, training_now->panels);
 	replay_training_retry();
 	retry_in = 0;
 	ship_was_alive = true;
@@ -1458,9 +1629,15 @@ static bool training_frame(void)
 	{
 		if (--retry_in == 0)
 		{
-			state_action(false);
-			if (save_state_is_place)
+			const int slot = training_retry;
+
+			if (slot >= 0 && slots[slot].state && slots[slot].place == training_now)
+				state_put_back(slots[slot].state, slots[slot].panels);    /* (the one F5 or F8 left in it) */
+			else if (training_now && training_now->state)
+			{
+				state_put_back(training_now->state, training_now->panels);
 				replay_training_retry();    /* (from the place again: a new attempt) */
+			}
 			menu_notice("RETRY");
 			ship_was_alive = true;
 		}
@@ -1533,17 +1710,10 @@ static bool switch_version(int version)
 	eeprom_open(options.eeprom[0] ? options.eeprom : NULL);
 	hiscores_open();
 	for (int slot = 0; slot < STATE_SLOTS; slot++)
-	{
-		program_state_free(slot_states[slot]);
-		free(slot_panels[slot]);
-		slot_states[slot] = NULL;
-		slot_panels[slot] = NULL;
-		slot_is_place[slot] = false;
-	}
-	program_state_free(training_place);
-	free(training_place_panels);
-	training_place = NULL;
-	training_place_panels = NULL;
+		slot_clear(slot);
+	place_let_go(training_now);
+	training_now = NULL;
+	training_retry = -1;
 	menu_main_menu();
 	options.version = file_options.version = version;
 	settings_save(&file_options, settings_path);
@@ -2035,6 +2205,10 @@ int main(int argc, char **argv)
 		menu.state = state_action;
 		menu.state_slot = state_slot_step;
 		menu.state_used = state_slot_used;
+		menu.state_name = state_slot_name;
+		menu.state_detail = state_slot_detail;
+		menu.state_rename = state_slot_rename;
+		menu.state_delete = state_slot_delete;
 		menu.main_menu = menu_main_menu;
 		menu.training = menu_training;
 		menu.in_training = in_training;

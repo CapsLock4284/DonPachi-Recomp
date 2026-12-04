@@ -6,7 +6,15 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+- **More save states, with names, and in training** (as DoDonPachi Recomp's, its issue #7): 100 slots instead of 5.
+  OPTIONS > STATE SLOT (A) lists them, each with a name made from the game (its area and ship; TR for a training
+  game's), left and right jumping 15 slots, and for each SAVE HERE, LOAD, RENAME (typed with the keys, or letter by
+  letter with the gamepad) and DELETE; F5 / F8 and F6 / F7 as before. A training game has SAVE STATE, LOAD STATE and
+  STATE SLOT in its options too: a state saved there goes on as a training game when loaded, even after that
+  training has ended, RETRY to its own place; a miss goes back to the last state saved or loaded in it (as F5 in
+  training always did), or to the place. Starting a training no longer takes over the chosen slot for its place.
+  Kept until the game closes, as before (a save state holds the running program, which isn't good in another run).
 
 ## v0.18.0 (2026-12-03)
 

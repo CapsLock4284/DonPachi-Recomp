@@ -43,7 +43,8 @@ enum
 };
 
 #define BINDINGS_MAX 4          /* keys or buttons an action may have */
-#define STATE_SLOTS 5           /* the save states kept at once (in memory) */
+#define STATE_SLOTS 100         /* the save states kept at once (in memory) */
+#define STATE_NAME_MAX 20       /* a save state's name, at most (as the menu's list shows it) */
 
 enum { PAD_NONE, PAD_BUTTON, PAD_TRIGGER, PAD_JOY_BUTTON, PAD_JOY_AXIS, PAD_JOY_HAT };
 enum { VIDEO_FIT, VIDEO_INTEGER, VIDEO_STRETCH, VIDEO_SCALINGS };

@@ -92,7 +92,7 @@ version: [CHANGELOG.md](CHANGELOG.md).
   brushed-steel gadgets drawn sharp at your screen's resolution, plus each area against your best score for it, the
   last points scored and the achievements you're nearest to)
 - **AI player 2**: the computer flies player 2 beside you, joining by itself (it counts as a cheat)
-- **Save states** in 5 slots, fast forward, hitbox display, high scores saved between sessions
+- **Save states** in 100 slots, named and listed (in training too), fast forward, hitbox display, high scores saved between sessions
 - **Bullet points** (GAME OPTIONS > BULLETS HITBOX): each enemy bullet's one point the game tests, a white pixel in a
   green cross; a bullet hits only when that point gets inside your hitbox, however big it looks
 - **26 achievements**, with a pop-up when one is earned (arcade games only: not training, cheats or save states)

@@ -60,7 +60,8 @@ CONTROLS (change them in SETTINGS > CONTROLS)
   F3                     reset the game
   F4                     reset into the arcade's test (service) menu
   F5 / F8                save state / load state (for this session)
-  F6 / F7                the save state slot before / after (5 slots)
+  F6 / F7                the save state slot before / after (100 slots;
+                         the menu's STATE SLOT lists them, to name or delete)
   Tab / LB (held)        fast forward
   F9                     the FPS meter (on the right side panel)
   F11 or Alt+Enter       full screen

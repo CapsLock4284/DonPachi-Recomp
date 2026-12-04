@@ -1,6 +1,7 @@
 /* replay_check FRAMES: records a game played by the simple player (from the board's power-on, as the port starts),
    saves it as a replay (replays/ here), plays it back from a reset and compares: each check in the file, and the
-   board's hash at the end against the recording's. Frame 300 has a write of the port's (as the high score file's
+   board's hash at the end against the recording's (the replay it saved: not the newest in replays/, which another
+   clock's run may have named later). Frame 300 has a write of the port's (as the high score file's
    table put back), recorded as a patch. TAMPER=frame: the stick held another way for a second in
    playback from then, which the checks should catch */
 #include "common.h"
@@ -10,6 +11,7 @@ int main(int argc, char **argv)
 {
 	const long frames = argc > 1 ? atol(argv[1]) : 20000;
 	const char *saved = NULL;
+	char saved_name[64];
 	replay_info list[8];
 	uint64_t recorded_hash;
 	long played = 0;
@@ -52,15 +54,18 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	recorded_hash = cave_state_hash();
+	snprintf(saved_name, sizeof(saved_name), "%s", saved);
 	{
 		const int count = replay_list(list, 8);
 
-		printf("list: %d replay(s), the newest %s (%s): area %d, score %u, ship %d, difficulty %d, %s, %u frames\n",
-			count, list[0].file, list[0].date, list[0].area, list[0].score, list[0].ship, list[0].difficulty,
-			list[0].finished ? "finished" : "stopped", list[0].frames);
+		for (int at = 0; at < count; at++)
+			if (!strcmp(list[at].file, saved_name))
+				printf("saved: %s (%s): area %d, score %u, ship %d, difficulty %d, %s, %u frames\n", list[at].file,
+					list[at].date, list[at].area, list[at].score, list[at].ship, list[at].difficulty,
+					list[at].finished ? "finished" : "stopped", list[at].frames);
 	}
 	{
-		const char *const problem = replay_play(list[0].file);
+		const char *const problem = replay_play(saved_name);
 
 		if (problem)
 		{

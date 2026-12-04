@@ -41,7 +41,9 @@ SAN="-fsanitize=address,undefined -fno-sanitize=alignment -fno-sanitize-recover=
 CFLAGS="-std=gnu11 -O1 -w -fno-strict-aliasing $SAN -I$ROOT/runtime/include -I$ROOT/runtime/src -I$ROOT/src \
 -I$ROOT/ports/sdl2 -I$ROOT/runtime/port -I$CHDR/include -I$SDL_INC -DCAVE_PORT_FOLDER=\"DonPachi\" \
 -DCAVE_PORT_STEM=\"donpachi\" -DDONPACHI_VERSION=\"test\""
-export ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=print_stacktrace=1
+# (detect_stack_use_after_return off: newer sanitizers turn it on, moving locals off the stack, where the save states
+# find the game task's stack by a local's address)
+export ASAN_OPTIONS=detect_leaks=0:detect_stack_use_after_return=0 UBSAN_OPTIONS=print_stacktrace=1
 if [ -n "${QUICK:-}" ]; then
 	HQ_FRAMES=15000; MORTAL_FRAMES=15000; REPLAY_FRAMES=12000; SLOWDOWN_FRAMES=18000
 else

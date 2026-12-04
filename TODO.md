@@ -59,7 +59,9 @@ full, so no label or value may run into another.
       loaded in it (F5 in training, as before) or the place; a training state loaded after its training goes on as
       it. ESP Ra.De. without training or panels (not made yet). The menus' pages checked headless (pictures); to
       try in the games
-- [ ] **Hands-off testing** (the owner, 02-12-2026; found by two bugs that night: DoDonPachi's HQ music crashed at the
+- [x] **Hands-off testing** (the owner, 02-12-2026; all three done 03-12-2026: DoDonPachi's tests/soak.sh,
+      DonPachi's tests/harness/soak.sh with its save state check too, ESP Ra.De.'s tests/soak.sh with the menu and
+      the slowdown only, its replays, training and HQ music not made yet; found by two bugs that night: DoDonPachi's HQ music crashed at the
       stage 2 song's first loop, and its MUSIC and EFFECTS volume changed HQ MUSIC instead): `tests/soak.sh`, one
       script run in WSL before a commit or overnight, PASS or FAIL a line at its end. (1) The tools built with
       AddressSanitizer (and UBSan), so a bad read stops at its line even where the program would go on. (2) Whole

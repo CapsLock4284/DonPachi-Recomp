@@ -15,6 +15,10 @@ notes). The release zip carries this file as `CHANGES.txt`.
   training has ended, RETRY to its own place; a miss goes back to the last state saved or loaded in it (as F5 in
   training always did), or to the place. Starting a training no longer takes over the chosen slot for its place.
   Kept until the game closes, as before (a save state holds the running program, which isn't good in another run).
+- **Hands-off testing** (for the project, not the game; as DoDonPachi Recomp's): `tests/harness/soak.sh` builds the
+  test tools with AddressSanitizer and UBSan and runs the options menu (each entry changing its own setting only),
+  whole games with the HQ music on each disc and a game lost, the replays, a save state's game, the slowdown against
+  its last run and the kept runs' inputs, a PASS or FAIL line for each. `QUICK=1` for a few minutes.
 
 ## v0.18.0 (2026-12-03)
 

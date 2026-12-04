@@ -220,6 +220,17 @@ replays or settings). Esc stops it. A run takes this player about an hour of the
 arcade's speed, all three take around 4 minutes. It fails if the ship is lost, the game ends early, the ending comes
 without the true last boss, or an area doesn't move on for 30 minutes of the game's time.
 
+### Hands-off testing
+
+`tests/harness/soak.sh` (WSL or Linux, with SDL2's development files) builds the test tools with AddressSanitizer and
+UBSan, so a bad read or write stops a run at its line even where the game would have gone on, then runs them: every
+options menu entry pressed left and right, two entries changing the same setting failing (`menu_check`); whole games
+with the HQ music on, for each disc in `music/`, and a game lost to its continue (`hq_music_check`); replays recorded
+and played back (`replay_check`); a save state's game played again the same (`state_slowdown_check`); the slowdown,
+frame by frame, against its last run (`slowdown_check`); and each kept run's inputs (`build/bin/*.inp`) played to
+where they ended last time (`replay_crash`). A PASS, FAIL or SKIP line a check at the end; logs in
+`tests/harness/bin/soak/logs`. The commands: `tests/harness/SOAK.md`.
+
 ### Against the real MAME's own picture and sound
 
 `tools/mame/dp_check.lua` plays a game in MAME itself (its header has the command line) and keeps MAME's picture

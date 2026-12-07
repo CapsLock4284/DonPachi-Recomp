@@ -1,10 +1,14 @@
 /**
  *    Name:        hq_songs.c
  *    Description: DonPachi's songs and the home versions' tracks they are (hq_songs.h)
- *    Version:     0.1.0
+ *    Version:     0.1.1
  *    Created:     02-12-2026
+ *    Modified:    07-12-2026
  *
  *    license:BSD-3-Clause
+ *    The song likely to come next is read before it is wanted (hq_music_prefetch: the ship select's stage 1, a
+ *    stage's boss, the boss's next stage), so a song starts at once rather than after its track is read (issue #8:
+ *    several seconds from a .zip on a slow computer)
  */
 #include "hq_songs.h"
 
@@ -98,6 +102,28 @@ static uint32_t last_base;
 static uint8_t last_bank;
 static bool was_playing;
 static int quiet;
+static int last_stage = -1;     /* the last stage's song heard (SONG_STAGE_1-5): the next stage's read ahead */
+
+/* the song most likely to follow 'song' (-1: none to guess): its track read now */
+static void read_ahead(int song)
+{
+	int next = -1;
+
+	if (song >= SONG_STAGE_1 && song <= SONG_STAGE_5)
+	{
+		last_stage = song;
+		next = SONG_BOSS;
+	}
+	else if (song == SONG_SHIP_SELECT)
+		next = SONG_STAGE_1;
+	else if ((song == SONG_BOSS || song == SONG_STAGE_CLEAR || song == SONG_BETWEEN_LOOPS) && last_stage >= 0)
+		next = last_stage == SONG_STAGE_5 ? SONG_STAGE_1 : last_stage + 1;    /* (the next stage; after 5, 1 of the
+		                                                                         next loop) */
+	else if (song == SONG_LAST_BOSS_LEAD)
+		next = SONG_LAST_BOSS;
+	if (next >= 0 && disc >= 0)
+		hq_music_prefetch(songs[disc][next].track);
+}
 
 bool hq_songs_open(const char *path)
 {
@@ -125,6 +151,7 @@ bool hq_songs_open(const char *path)
 			return false;
 		}
 		snprintf(status, sizeof(status), "%s", disc == DISC_SATURN ? "SATURN" : "PLAYSTATION");
+		hq_music_prefetch(songs[disc][SONG_SHIP_SELECT].track);    /* (the first song a game plays) */
 		fprintf(stderr, "hq music: %s (%s), the %s disc\n", where, cd_audio_kind(hq_music_disc()),
 			disc == DISC_SATURN ? "Saturn" : "PlayStation");
 	}
@@ -137,6 +164,7 @@ void hq_songs_close(void)
 	disc = -1;
 	song_now = -1;
 	was_playing = false;
+	last_stage = -1;
 }
 
 static int song_of(uint32_t base, uint8_t bank)
@@ -171,7 +199,10 @@ void hq_songs_frame(bool on)
 			if (song != song_now || !was_playing)
 			{
 				if (song != song_now)
+				{
 					hq_music_play(song >= 0 ? &songs[disc][song] : NULL);
+					read_ahead(song);
+				}
 				song_now = song;
 			}
 		}

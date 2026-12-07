@@ -20,6 +20,14 @@ notes). The release zip carries this file as `CHANGES.txt`.
   whole games with the HQ music on each disc and a game lost, the replays, a save state's game, the slowdown against
   its last run and the kept runs' inputs, a PASS or FAIL line for each. `QUICK=1` for a few minutes.
 
+### Fixed
+- **HQ MUSIC: the arcade's song heard first** (issue #8, BPzeBanshee): each song played a few seconds of the arcade's
+  music before the disc's took over, while its track was read (worst from a .zip on a slower computer). The song
+  likely to come next is now read ahead (stage 1 during the ship select, the boss during a stage, the next stage
+  during the boss), so the disc's song starts at once; and when one still has to be read, the arcade's music stays
+  quiet for that moment instead. Measured with the Final Burn zip, at the arcade's speed: the ship select, stage 1
+  and its boss started from the disc on their first frame (before: after 1.4, 3.8 and 3.2 seconds).
+
 ## v0.18.0 (2026-12-03)
 
 ### Added

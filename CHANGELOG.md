@@ -4,7 +4,7 @@ What has changed in each release of DonPachi Recomp, newest first. Changes made 
 **Unreleased**; when a release is made, that section becomes its version (and is pasted into the GitHub release's
 notes). The release zip carries this file as `CHANGES.txt`.
 
-## Unreleased
+## v0.19.0 (2026-12-07)
 
 ### Changed
 - **Replays begin at their own game** (the owner's idea): a Start outside a game (the attract mode, the title, the

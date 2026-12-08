@@ -110,7 +110,9 @@ FEATURES
     you're asked whether to save it (in the replays folder). In training,
     SAVE REPLAY in the pause menu keeps the attempt. Watch, rename or delete
     them from the menu, or share the .dpreplay files. While watching: Space
-    (gamepad A) pauses, Right (d-pad right) steps one frame
+    (gamepad A) pauses, Right (d-pad right) steps one frame. A replay begins
+    at its own game: pressing Start outside a game restarts the board and
+    goes straight to the ship select, so replays are short and load at once
   - Menu tooltips: with the side panels on, the right one explains the
     highlighted option while a menu is open
   - Lifetime statistics (main menu > STATISTICS): games, play time, clears,

@@ -74,6 +74,7 @@
 #include "ai_player.h"
 #include "game_mode.h"
 #include "fast_timing.h"
+#include "cave/board.h"
 #include "cave/free_play.h"
 #include "cave/machine.h"
 #include "cave/program.h"
@@ -259,9 +260,44 @@ static uint16_t last_direction(int player, uint16_t held)
 	return held;
 }
 
+/* ---- a new game from a reset of its own (the owner, 07-12-2026: a replay begun at its game, not at the board's
+   switch-on): a Start outside a game resets the board and runs it, unseen, to the ship select (quick_start), so the
+   replay's inputs from that reset are only the short way there however long the session has been ---- */
+
+#define QUICK_START_MOST   3000u    /* frames at most from the reset to the ship select (it takes about 430) */
+
+static int quick_start_wanted = -1;    /* the player whose Start began a new game this frame, or -1 */
+static bool quick_starting;            /* its frames running: none drawn */
+
+static unsigned credits_now(void)
+{
+	return cave_board_description->credits
+		? *(const uint16_t *)cave_work_ram_at(cave_board_description->credits->credits, 2u) : 0u;
+}
+
+static unsigned credits_needed(void)
+{
+	const cave_credits_desc *const c = cave_board_description->credits;
+
+	return c && (*cave_work_ram_byte(c->two_credits) >> c->two_credits_bit & 1u) ? 2u : 1u;
+}
+
+/* a Start now would begin a new game: none going (the attract mode or the title: modes 0-5 and 9, not the test
+   mode's $D), the board past its self-test, and a credit for it or free play */
+static bool quick_start_now(void)
+{
+	const unsigned mode = game_mode_raw();
+
+	if (replay_playing() || training_active || booting() || !cave_board_description->credits
+			|| game_mode_playing() || !(mode <= 5u || mode == 9u))
+		return false;
+	return options.free_play || credits_now() >= credits_needed();
+}
+
 static void read_keys(void)
 {
 	uint16_t pressed[2];
+	static bool start_before[2];
 
 	for (int player = 0; player < 2; player++)
 	{
@@ -269,6 +305,14 @@ static void read_keys(void)
 
 		ignored[player] &= held;    /* (let go: seen again) */
 		pressed[player] = (uint16_t)(held & ~ignored[player]);
+	}
+	for (int player = 0; player < 2; player++)
+	{
+		const bool start = (pressed[player] & CAVE_START) != 0;
+
+		if (start && !start_before[player] && quick_start_wanted < 0 && quick_start_now())
+			quick_start_wanted = player;    /* (main's loop: quick_start, before this frame runs) */
+		start_before[player] = start;
 	}
 	if (service_held)
 	{
@@ -1210,7 +1254,7 @@ static void menu_apply_video(void)
 static void after_vblank(void)
 {
 	own_cheats_after_vblank();
-	if (options.arcade_timing)
+	if (options.arcade_timing && !quick_starting)
 		draw_picture();
 }
 
@@ -1293,6 +1337,79 @@ static unsigned training_stage;    /* the stage the training game is in: when it
                                       screen), the training game is over */
 
 static void state_put_back(const program_state *state, const void *panels);
+
+/* A new game for 'player' from a reset of its own: the board reset (as F3), then run unseen with the port's own
+   inputs, a coin (as free play's: held 6 frames, let go 6) until it has the credits a game takes, then Start the same
+   way until the game takes one, then on to the ship select. Every frame as the main loop runs one (recorded with its
+   flags and the high score table's patch, the panels, the achievements), none drawn: about 430 frames, a tenth of a
+   second. The replay of this game begins at this reset (replay.c: its game's first frame, the select) */
+static void quick_start(int player)
+{
+	uint16_t *const port = player ? &cave_board.in1 : &cave_board.in0;
+	unsigned taken_from = 0;
+	int phase = 0;    /* (0 the coins, 1 Start, 2 taken: on to the select) */
+
+	replay_keep(false);    /* (one waiting was answered: the question comes at the game over) */
+	program_reset();
+	replay_reset();
+	crash_log_reset(program_slowdown(), (int)rom_set.version);
+	free_play_reset();
+	hiscore_reset();
+	ai_player_reset();
+	autobomb_reset();
+	big_hit_set = false;
+	service_held = 0;
+	quick_starting = true;
+	for (unsigned frame = 0; frame < QUICK_START_MOST; frame++)
+	{
+		const bool held = frame % 12u < 6u;
+
+		if (frame > 0u && !program_frame_lagged() && game_mode_raw() == 0xBu)
+			break;
+		cave_board.in0 = cave_board.in1 = 0xFFFFu;
+		if (frame > 0u && !booting())
+		{
+			if (phase == 0 && credits_now() >= credits_needed())
+			{
+				phase = 1;
+				taken_from = credits_now();
+			}
+			if (phase == 1 && credits_now() < taken_from)
+				phase = 2;
+			if (phase == 0 && held)
+				*port &= (uint16_t)~CAVE_COIN;
+			else if (phase == 1 && held)
+				*port &= (uint16_t)~CAVE_START;
+		}
+		replay_input(cave_board.in0, cave_board.in1, options.big_hit ? REPLAY_BIG_HIT : 0u);
+		crash_log_frame(options.big_hit ? CRASH_LOG_BIG_HIT : 0u);
+		program_run_frame();
+		big_hit_frame();
+		cheats_apply();
+		if (cheats_any_on())
+		{
+			replay_taint();
+			crash_log_not_replayable("a cheat was on");
+		}
+		audio_unheard();
+		widgets_set_clean(!state_loaded && !cheats_any_on() && !options.autobomb && program_slowdown());
+		widgets_frame();
+		hiscore_frame(options.save_high_scores, !state_loaded);
+		if (hiscore_take_put_back())
+		{
+			replay_patch(0x101846u, 0x5Au);    /* (the table) */
+			replay_patch(0x101782u, 4u);       /* (the HUD's HIGH) */
+			crash_log_table(hiscore_put_back_table());
+		}
+		achievements_frame(!state_loaded && !cheats_any_on());
+		stats_frame(!state_loaded && !cheats_any_on(), widgets_take_defeats());
+		replay_after_frame();
+	}
+	quick_starting = false;
+	free_play_reset();
+	ignore_held_inputs();    /* (the Start that began it, still held, chooses nothing at the select) */
+	video_latch_sprites();
+}
 
 static void slot_clear(int slot)
 {
@@ -2390,6 +2507,13 @@ int main(int argc, char **argv)
 					continue;
 				}
 				read_keys();
+				if (quick_start_wanted >= 0)
+				{
+					/* (a Start outside a game: the new game from a reset of its own, at its ship select) */
+					quick_start(quick_start_wanted);
+					quick_start_wanted = -1;
+					break;
+				}
 				if (own_cheats_ai_on())
 					cave_board.in1 = (uint16_t)~ai_player_inputs();    /* (player 2: the computer) */
 				if (options.free_play)

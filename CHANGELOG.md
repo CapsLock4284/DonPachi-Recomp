@@ -6,6 +6,14 @@ notes). The release zip carries this file as `CHANGES.txt`.
 
 ## Unreleased
 
+### Changed
+- **Replays begin at their own game** (the owner's idea): a Start outside a game (the attract mode, the title, the
+  ranking after a game over) now resets the board and takes it straight to the ship select, unseen, in a twentieth of a
+  second, so every game begins from a freshly switched-on board and its replay holds only that short way in. Before, a
+  replay held everything since the game was switched on, so one late in a session took a long while to load. Now any
+  replay loads at once, however long you've been playing. Older replays still play, the long way. The high score table
+  carries over as before (with SAVE HIGH SCORES on); the credits you put in are spent on the game.
+
 ### Added
 - **More save states, with names, and in training** (as DoDonPachi Recomp's, its issue #7): 100 slots instead of 5.
   OPTIONS > STATE SLOT (A) lists them, each with a name made from the game (its area and ship; TR for a training

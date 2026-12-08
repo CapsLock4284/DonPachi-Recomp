@@ -60,8 +60,8 @@ full, so no label or value may run into another.
       behind a song waited for (Cave68kSDK hq_music.c: 'ahead'), and the arcade's music quiet while a song's track
       is still read (main.c: hq_music_reading, false for a track that couldn't be read). At the arcade's speed
       (tests/harness/hq_music_check with the frames paced): the ship select, stage 1 and its boss from the disc at
-      their first frame (before, 79, 218 and 182 frames of the arcade's). DoDonPachi Recomp the same, to do (its
-      main.c's mute, its own read-ahead; LumenCrest heard it there too)
+      their first frame (before, 79, 218 and 182 frames of the arcade's). DoDonPachi Recomp the same, 07-12-2026
+      (its main.c's mute, its own read-ahead; LumenCrest heard it there too)
 - [x] **The same save states in DonPachi Recomp and ESP Ra.De. Recomp** (03-12-2026): 100 named slots, the list
       (left / right 15), SAVE HERE / LOAD / RENAME / DELETE, in each. DonPachi's in training too, with its panels'
       run kept with each state (it already was); its training's place no longer taken into the chosen slot (a
@@ -123,6 +123,14 @@ full, so no label or value may run into another.
       folder's own tracks before a disc in it. The Saturn's .cue copied in 6.4 s, 146 MB, all 14 tracks identical.
       The downloads carry music/README.txt (ports/sdl2/release/music-README.txt); make_release.ps1's limit for the
       .exe raised to 10 MB (libchdr and its decompressors)
+- [x] **Replays from their own game** (the owner, 07-12-2026, with DoDonPachi Recomp's, for the next release): replays
+      were recorded from the board's reset, so one late in a session played the earlier games again first (loading
+      0.05, 0.9, 0.9, 1.4 s for a session's 1st to 4th game, headless). main.c's quick_start, as DoDonPachi Recomp's:
+      a Start outside a game (no game played, game_mode.h; the modes 0-5 and 9, not the test mode's $D; past the
+      self-test) with a credit or free play resets the board and runs it unseen to the ship select with the port's
+      own coin and Start, every frame as the main loop's (replay_input with its flags, the high score table's patch,
+      the panels, achievements and stats), none drawn (after_vblank's picture off meanwhile). 273 frames; each
+      replay then loads in 0.05 s. Checked headless: four games started at different times, in step
 
 ## Done
 

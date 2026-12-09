@@ -4,13 +4,13 @@ What has changed in each release of DonPachi Recomp, newest first. Changes made 
 **Unreleased**; when a release is made, that section becomes its version (and is pasted into the GitHub release's
 notes). The release zip carries this file as `CHANGES.txt`.
 
-## Unreleased
+## v0.19.1 (2026-12-09)
 
 ### Fixed
 - **A crash at the start on old graphics cards** (Cave68kSDK #1): if the game ends before its first pictures with
   a renderer other than SOFTWARE (as on the older cards CRT Emudriver supports), the next start uses SOFTWARE by
-  itself: it says RENDERER: SOFTWARE, donpachi.log says why, and donpachi.ini keeps it (SETTINGS > GRAPHICS > RENDERER sets
-  it back).
+  itself: it says RENDERER: SOFTWARE, donpachi.log says why, and donpachi.ini keeps it (SETTINGS > GRAPHICS >
+  RENDERER sets it back).
 
 ## v0.19.0 (2026-12-07)
 

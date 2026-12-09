@@ -644,6 +644,54 @@ static void draw_picture(void)
 	spend(SPENT_DRAW, began);
 }
 
+/* ---- the renderer's guard (Cave68kSDK #1: old graphics cards, as CRT Emudriver's, crashing at once with the
+   renderers other than the software one): donpachi.renderer beside the program holds the renderer from just before the
+   window is made until its first GUARD_FRAMES pictures are shown, or the program ends as it should. Found at the next
+   start, that start crashed (or was ended) first: the software renderer is set then, and saved ---- */
+#define GUARD_FRAMES 120    /* (two seconds) */
+static char guard_path[1100];
+static int guard_frames;           /* pictures to show until the guard's file is taken away; 0 none */
+static bool renderer_fell_back;    /* the last start's file found: the software renderer now (the menu says so) */
+
+static void renderer_guard_clear(void)
+{
+	if (guard_frames > 0)
+	{
+		guard_frames = 0;
+		remove(guard_path);
+	}
+}
+
+static void renderer_guard_start(void)
+{
+	FILE *file;
+	char name[32] = "";
+
+	snprintf(guard_path, sizeof(guard_path), "%sdonpachi.renderer", paths_folder());
+	if ((file = fopen(guard_path, "rb")) != NULL)
+	{
+		const size_t length = fread(name, 1, sizeof(name) - 1, file);
+
+		name[length] = '\0';
+		fclose(file);
+		remove(guard_path);
+		if (options.renderer != RENDERERS - 1)
+		{
+			fprintf(stderr, "renderer: the last start (%s) ended before its first pictures: the software renderer now "
+				"([video] renderer = software; SETTINGS > GRAPHICS > RENDERER sets it back)\n", name[0] ? name : "?");
+			options.renderer = file_options.renderer = RENDERERS - 1;
+			settings_save(&file_options, settings_path);
+			renderer_fell_back = true;
+		}
+	}
+	if (options.renderer == RENDERERS - 1 || (file = fopen(guard_path, "wb")) == NULL)
+		return;
+	fputs(settings_renderer_names[options.renderer], file);
+	fclose(file);
+	guard_frames = GUARD_FRAMES;
+	atexit(renderer_guard_clear);    /* (a crash ends the program without it: the file stays) */
+}
+
 /* the window's picture shown (with vsync, the wait for the monitor is here) */
 static void present(void)
 {
@@ -651,6 +699,8 @@ static void present(void)
 
 	SDL_RenderPresent(renderer);
 	spend(SPENT_PRESENT, began);
+	if (guard_frames > 0 && --guard_frames == 0)
+		remove(guard_path);    /* (the renderer works) */
 }
 
 /* The picture with the ships' hitboxes over it, when they are shown (hitbox.h): the boxes of the frame whose
@@ -2257,6 +2307,7 @@ int main(int argc, char **argv)
 			SDL_Quit();
 			return 1;
 		}
+	renderer_guard_start();    /* (before the window: a crash from here on is guarded) */
 	window = SDL_CreateWindow("DonPachi", SDL_WINDOWPOS_CENTERED_DISPLAY(settings_monitor_display()),
 		SDL_WINDOWPOS_CENTERED_DISPLAY(settings_monitor_display()),
 		shown_width_with(WIDGET_W) * options.scale, shown_height() * options.scale,
@@ -2349,6 +2400,8 @@ int main(int argc, char **argv)
 		menu_init(&menu);
 		if (options.main_menu)
 			menu_open_front();
+		if (renderer_fell_back)
+			menu_notice("RENDERER: SOFTWARE");    /* (the others' notices go over it) */
 		if (data_extracted)
 			menu_notice("ROM DATA EXTRACTED");
 		else if (version_fell_back)

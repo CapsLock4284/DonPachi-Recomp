@@ -154,7 +154,10 @@ full, so no label or value may run into another.
       (main.c), so it is one that is made and then crashes: on Windows AUTO asks for Direct3D 12. To ask: their
       esprade.log / crash log and the card and Windows version. And a guard whatever the cause: the renderer's
       name written to the settings as the window opens and cleared after its first frames shown, so a start that
-      never got there starts the next time with SOFTWARE (and says so in the log and the menu)
+      never got there starts the next time with SOFTWARE (and says so in the log and the menu). The guard done
+      09-12-2026 (main.c, renderer_guard_start: donpachi.renderer beside the program, from just before the window
+      until 120 pictures shown or a proper exit; checked headless on Linux: kept by a kill, gone after the
+      pictures); the cause still to find from their log
 
 ## Done
 

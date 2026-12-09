@@ -2004,6 +2004,12 @@ void menu_notice(const char *text)
 	notice_frames = NOTICE_FRAMES;
 }
 
+void menu_notice_for(const char *text, int frames)
+{
+	snprintf(notice, sizeof(notice), "%s", text);
+	notice_frames = frames;
+}
+
 const uint32_t *menu_with_notice(const uint32_t *picture)
 {
 	static uint32_t out[PICTURE_W * PICTURE_H];

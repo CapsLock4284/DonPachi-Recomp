@@ -102,6 +102,8 @@ void menu_draw(const uint32_t *game, uint32_t *out);
 
 /* A line of text over the game for a moment ("STATE SAVED"), in the game's font */
 void menu_notice(const char *text);
+/* The same for longer: 'frames' pictures (a notice at the start, which a window still opening would hide) */
+void menu_notice_for(const char *text, int frames);
 
 /* The picture with the notice over it while there is one (else the picture itself): once a frame shown */
 const uint32_t *menu_with_notice(const uint32_t *picture);

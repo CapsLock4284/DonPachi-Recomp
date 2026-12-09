@@ -140,6 +140,21 @@ full, so no label or value may run into another.
       as they are when none is. The presets' own licences (mostly GPL-2.0-or-later, some public domain or MIT) in
       the downloads' notices. librashader is Rust: built for Windows and Linux into the release. Nothing taken from
       Spelunkomp's code (GPL-3). Made once in the port and carried to DoDonPachi Recomp and ESP Ra.De. Recomp
+- [ ] **CRT output at the game's own lines** (Cave68kSDK #1, Enio-Perceval, 05-12-2026; the owner: "I will see what
+      I can do"): on a 15 kHz CRT through CRT Emudriver (a Sony Wega, turned for TATE), exclusive full screen stays at
+      the desktop's mode (480i, the highest at 15 kHz) and scales the picture. Wanted: exclusive full screen in a mode
+      of the board's own 240 lines (320 x 240 at 57.445 Hz, the picture as the board sends it, no scaling, the CRT
+      turned by the player). A CRT OUTPUT setting: the mode the system lists nearest the board's (SDL's display
+      modes), else a "super resolution" one (2560 x 240: the columns stretched by the CRT, the lines one for one); on
+      Windows a mode made as the game starts with Switchres (as GroovyMAME, and Spelunkomp's CRT output: its idea
+      only, none of its code, GPL-3), synced one frame a refresh. Needs the player's report of what their card lists
+- [ ] **The renderer: a crash on old graphics cards** (Cave68kSDK #1, Enio-Perceval, 05-12-2026): with CRT
+      Emudriver's cards (old Radeons) the game crashed at once with the renderer on AUTO or any other but SOFTWARE
+      ([video] renderer = software by hand worked). A renderer that can't be made already falls back to software
+      (main.c), so it is one that is made and then crashes: on Windows AUTO asks for Direct3D 12. To ask: their
+      esprade.log / crash log and the card and Windows version. And a guard whatever the cause: the renderer's
+      name written to the settings as the window opens and cleared after its first frames shown, so a start that
+      never got there starts the next time with SOFTWARE (and says so in the log and the menu)
 
 ## Done
 

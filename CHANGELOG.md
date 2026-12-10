@@ -4,7 +4,7 @@ What has changed in each release of DonPachi Recomp, newest first. Changes made 
 **Unreleased**; when a release is made, that section becomes its version (and is pasted into the GitHub release's
 notes). The release zip carries this file as `CHANGES.txt`.
 
-## Unreleased
+## v0.19.2 (2026-12-10)
 
 ### Fixed
 - **HQ MUSIC: the arcade's music before the disc's** (BPzeBanshee, #8, still in v0.19.1): the ship select began with

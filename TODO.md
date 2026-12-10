@@ -13,6 +13,17 @@ full, so no label or value may run into another.
       (menu.c item_help); a description longer than the page's 30 letters scrolls along its line (put_ticker_y:
       28 letters at a time, a letter every 6 frames, 75 frames' pause at each end). Only ESP Ra.De. has such (4, up
       to 33 letters); DonPachi's and DoDonPachi's longest are 28. To see on the owner's PC
+- [x] **HQ MUSIC: the arcade's music first** (DonPachi Recomp #8, BPzeBanshee, 10-12-2026: v0.19.1 still had it; done
+      10-12-2026): four songs begin with a short piece music_log left out (it logged pieces over 2 s): the ship select's
+      2F1B2 bank 12 (1.2 s), the bosses' 3E82E bank 05 (1.4 s), stage 2's 20000 bank 06 (its first half minute) and
+      stage 4's 3DFC4 bank 09 (1.4 s); unknown, the arcade's music was heard until the next. Now in hq_songs.c's table,
+      each song's start moved to where its track has that piece (onsets of the arcade's output matched to the Saturn's
+      tracks: the bosses 0.46 s, stage 2 0.49, stage 4 0.55; the PlayStation's as much earlier as its tracks are). And
+      main.c mutes the music chip whenever HQ MUSIC is on with a disc (hq_songs_mute_arcade), unless the song's track
+      couldn't be read. Checked headless (hq_music_check with the owner's WAVs): the output against the arcade's music
+      alone, correlation 0.55-0.63 before at the ship select, a boss's start and stage 2's start, 0.06-0.19 now.
+      music_log now logs all of the music chip's pieces. DoDonPachi Recomp: the same mute (its table had every song;
+      the frame a song began in was the arcade's)
 - [x] **The EEPROM saved over with the ROM set's** (DonPachi Recomp #9, Chvddling; found 10-12-2026, all three games):
       their donpachi.eeprom was the ROM set's own (000C FFFB, word 4 0000: not the home defaults' FFFF and C
       FULL-AUTO), written that day. The one way it gets there: switch_version's failure (no ROM set for the version

@@ -1,14 +1,22 @@
 /**
  *    Name:        hq_songs.c
  *    Description: DonPachi's songs and the home versions' tracks they are (hq_songs.h)
- *    Version:     0.1.1
+ *    Version:     0.1.2
  *    Created:     02-12-2026
- *    Modified:    07-12-2026
+ *    Modified:    10-12-2026
  *
  *    license:BSD-3-Clause
  *    The song likely to come next is read before it is wanted (hq_music_prefetch: the ship select's stage 1, a
  *    stage's boss, the boss's next stage), so a song starts at once rather than after its track is read (issue #8:
- *    several seconds from a .zip on a slow computer)
+ *    several seconds from a .zip on a slow computer). Four songs begin with a short piece music_log left out (it logged
+ *    those over 2 seconds; tests/harness/music_all logs them all): the ship select's 2F1B2 (1.2 s), the bosses' 3E82E
+ *    (1.4 s, after each stage's song), stage 2's 20000 bank 06 (its first half minute) and stage 4's 3DFC4 (1.4 s).
+ *    Unknown, the arcade's song was heard until its next piece (issue #8, still in v0.19.1: the ship select's half
+ *    second first, and the bosses', stage 2's and 4's). They are their songs' too now, each song started where its
+ *    track has that first piece (found by matching the onsets of the arcade's output with the Saturn's tracks: the
+ *    bosses' 0.46 s, stage 2's 0.49, stage 4's 0.55; the PlayStation's the same, as much earlier as its tracks are).
+ *    And with HQ MUSIC on and a disc, the music chip is never heard (hq_songs_mute_arcade): a piece still unknown is
+ *    quiet rather than the arcade's song, unless its song's track couldn't be read
  */
 #include "hq_songs.h"
 
@@ -37,6 +45,8 @@ static const struct
 	uint8_t bank;
 	uint8_t song;
 } pieces[] = {
+	{ 0x2F1B2, 0x12, SONG_SHIP_SELECT }, { 0x3E82E, 0x05, SONG_BOSS }, { 0x20000, 0x06, SONG_STAGE_2 },
+	{ 0x3DFC4, 0x09, SONG_STAGE_4 },    /* (the songs' short first pieces) */
 	{ 0x00400, 0x00, SONG_STAGE_1 }, { 0x20000, 0x02, SONG_STAGE_1 }, { 0x20000, 0x04, SONG_STAGE_1 },
 	{ 0x2F6B2, 0x04, SONG_STAGE_1 }, { 0x2ED2D, 0x02, SONG_STAGE_1 }, { 0x36F70, 0x05, SONG_STAGE_1 },
 	{ 0x215B6, 0x06, SONG_STAGE_2 }, { 0x20000, 0x08, SONG_STAGE_2 },
@@ -64,11 +74,12 @@ enum { DISC_SATURN, DISC_PLAYSTATION, DISCS };
 static const hq_song songs[DISCS][SONGS] = {
 	{   /* the Saturn's (and the Final Burn pack's WAVs, which are its tracks) */
 		{ 3, 0.48f, 8.20f, 83.001f },      /* Silent Outpost Base: stages 1 and 6 */
-		{ 4, 32.60f, 32.60f, 91.195f },    /* Gale Force: 2 and 7 (the CD's first half minute is its second part) */
+		{ 4, 0.49f, 32.60f, 91.195f },     /* Gale Force: 2 and 7 (its first half minute the arcade's 20000 bank 06,
+		                                      then the loop) */
 		{ 5, 0.44f, 0.50f, 56.719f },      /* God of Destruction: 3 and 8 */
-		{ 6, 1.90f, 1.90f, 44.738f },      /* Advance Through the Sky: 4 and 9 */
+		{ 6, 0.55f, 1.90f, 44.738f },      /* Advance Through the Sky: 4 and 9 (from 3DFC4) */
 		{ 7, 0.46f, 0.50f, 57.448f },      /* The Battle Intensifies: 5 and 10 */
-		{ 8, 1.90f, 1.90f, 66.157f },      /* An Equal Match: the bosses */
+		{ 8, 0.46f, 1.90f, 66.157f },      /* An Equal Match: the bosses (from 3E82E) */
 		{ 9, 0.43f, 0.0f, 0.0f },          /* It's All Up To Me!!: a stage cleared */
 		{ 10, 0.46f, 0.0f, 0.0f },         /* Chief's Congratulations: between the loops */
 		{ 11, 1.30f, 1.30f, 17.087f },     /* Breakthrough: before 2-5's last boss */
@@ -80,11 +91,11 @@ static const hq_song songs[DISCS][SONGS] = {
 	},
 	{   /* the PlayStation's: the same songs, another mix, each about 0.4 s earlier in its track */
 		{ 3, 0.11f, 7.83f, 82.631f },
-		{ 4, 32.22f, 32.22f, 90.815f },
+		{ 4, 0.11f, 32.22f, 90.815f },
 		{ 5, 0.02f, 0.08f, 56.299f },
-		{ 6, 1.46f, 1.46f, 44.298f },
+		{ 6, 0.11f, 1.46f, 44.298f },
 		{ 7, 0.0f, 0.04f, 56.988f },
-		{ 8, 1.49f, 1.49f, 65.747f },
+		{ 8, 0.05f, 1.49f, 65.747f },
 		{ 9, 0.02f, 0.0f, 0.0f },
 		{ 10, 0.01f, 0.0f, 0.0f },
 		{ 11, 0.30f, 0.30f, 16.087f },
@@ -220,6 +231,14 @@ void hq_songs_frame(bool on)
 		song_now = -1;
 		was_playing = false;
 	}
+}
+
+bool hq_songs_mute_arcade(bool on)
+{
+	if (!on || disc < 0)
+		return false;
+	/* (a song whose track couldn't be read: the arcade's, as before) */
+	return !(song_now >= 0 && !hq_music_covers() && !hq_music_reading());
 }
 
 const char *hq_songs_status(void)

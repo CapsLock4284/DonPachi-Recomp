@@ -1,4 +1,6 @@
-/* music_log [VBLANKS]: the samples the sound chips start that are long (music, not effects: over 2 seconds), as they
+/* music_log [VBLANKS]: the samples the sound chips start that are music: all of the music chip's (#0; it used to be
+   those over 2 seconds only, which left out four songs' short first pieces: hq_songs.c) and the other's long ones
+   (over 2 seconds), as they
    start and stop, through a game played by slowdown_check's simple player kept from harm (INVINCIBLE: $102196),
    both loops, the ending and the name entry: the frame, the game's mode, loop and stage, the chip, the voice, the
    sample's start in the chip's 256 KB and its 64 KB bank (the NMK112's), its length. For the home versions' music
@@ -94,7 +96,9 @@ int main(int argc, char **argv)
 				const cave_oki_voice *const voice = &cave_board.sound.oki[chip].voice[v];
 				const bool started = voice->playing && (!was_playing[chip][v] || voice->base != was_base[chip][v]);
 				const double rate = chip == 0 ? 8000.0 : 16000.0;    /* (MAME's: 1.056 MHz and 2.112 MHz / 132) */
-				const bool long_one = voice->count > 2.0 * rate;
+				/* (the music chip's all: a song's short first piece too, the ship select's 2F1B2 of 1.2 s; the other's
+				   long ones) */
+				const bool long_one = chip == 0 || voice->count > 2.0 * rate;
 
 				if (started && long_one)
 					printf("%7" PRIu64 " %10" PRIu64 " START mode %X loop %u stage %u  chip %d voice %d  base %05X bank %02X  %5.1fs\n",

@@ -26,6 +26,11 @@ void hq_songs_close(void);
 /* Once a board frame, the game's music chip watched: its song's track played, or stopped (on, the option) */
 void hq_songs_frame(bool on);
 
+/* Whether the music chip is kept quiet for the board's next sound: with HQ MUSIC on ('on') and a disc, always (a
+   piece the song table doesn't know is heard as quiet, not as the arcade's song), unless the song playing is one whose
+   track couldn't be read */
+bool hq_songs_mute_arcade(bool on);
+
 /* The disc found, for the menu: "SATURN", "PLAYSTATION", "NO DISC FOUND" */
 const char *hq_songs_status(void);
 

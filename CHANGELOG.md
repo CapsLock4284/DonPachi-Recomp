@@ -7,6 +7,11 @@ notes). The release zip carries this file as `CHANGES.txt`.
 ## Unreleased
 
 ### Fixed
+- **HQ MUSIC: the arcade's music before the disc's** (BPzeBanshee, #8, still in v0.19.1): the ship select began with
+  over a second of the arcade's music, and the bosses, stage 2 and stage 4 with a moment of it. Each of those songs
+  starts with a short piece the port didn't know as the song's; they are now, and the disc's track starts with it,
+  from the same note. And with HQ MUSIC on, the arcade's music is never heard at all (a sound not known as a song is
+  quiet), except for a song whose track can't be read.
 - **Button C's rapid fire lost, and the test mode's settings** (Chvddling, #9): choosing a version whose ROM set
   isn't there (NO JAPANESE ROM SET) put the arcade's factory EEPROM on the board and then saved it over yours, so C
   BUTTON FULL-AUTO went off (and the difficulty and other test mode settings back to the factory's). Now your own

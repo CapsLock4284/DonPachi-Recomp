@@ -507,9 +507,10 @@ static void audio_queue(void)
 	}
 	if (SDL_GetQueuedAudioSize(audio) > audio_bytes(AUDIO_MOST_MS))
 		audio_restart();
-	/* (the groups' levels, for the board's next sound: the SOUND page's; the music not heard while a track plays for
-	   it, nor while its track is still being read: a moment of quiet, not the arcade's song first; issue #8) */
-	cave_sound_set_level(CAVE_SOUND_MUSIC, hq_music_covers() || hq_music_reading() ? 0.0f
+	/* (the groups' levels, for the board's next sound: the SOUND page's; the music chip not heard at all with HQ MUSIC
+	   on and a disc: its tracks play in its place, a moment of quiet while one is read, never the arcade's song
+	   first; issue #8. The arcade's only for a song whose track couldn't be read) */
+	cave_sound_set_level(CAVE_SOUND_MUSIC, hq_songs_mute_arcade(options.hq_music) ? 0.0f
 		: (float)options.music_volume / 100.0f);
 	cave_sound_set_level(CAVE_SOUND_EFFECTS, (float)options.effects_volume / 100.0f);
 	cave_sound_set_level(CAVE_SOUND_VOICES, (float)options.voices_volume / 100.0f);

@@ -103,7 +103,7 @@ int main(int argc, char **argv)
 			printf("%7" PRIu64 " (%.1f s) %s (read)\n", cave_board.frame, made / 48000.0,
 				covered ? "a track plays: the arcade's music not heard" : "the arcade's music heard");
 		}
-		cave_sound_set_level(CAVE_SOUND_MUSIC, covered ? 0.0f : 1.0f);
+		cave_sound_set_level(CAVE_SOUND_MUSIC, hq_songs_mute_arcade(true) ? 0.0f : 1.0f);    /* (as main.c) */
 		while ((count = cave_sound_take(mono, 2048u)) > 0)
 		{
 			for (unsigned i = 0; i < count; i++)

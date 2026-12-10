@@ -8,6 +8,10 @@ In this order; each goes to all three games (DonPachi, DoDonPachi, ESP Ra.De.): 
 in Cave68kSDK's port kit and drawing, the inputs in each port. New menu entries kept short: the menus are getting
 full, so no label or value may run into another.
 
+- [ ] **The gadgets in TATE** (owner, 10-12-2026; LumenCrest's TATE play in DoDonPachi Recomp #13): with the picture
+      rotated for a monitor on its side, the side panels' gadgets have no room beside it and aren't shown. The owner's
+      plan: the left panel's gadgets above the picture and the right panel's below it (the screen's long side, where
+      the room is), laid out in rows to fit the width; the HELP and the achievement box with them
 - [x] **The achievements' descriptions** (DoDonPachi Recomp #13, LumenCrest, 09-12-2026; done 10-12-2026, all three
       games): the HELP gadget shows the chosen achievement's description, when it was earned, then the rule
       (menu.c item_help); a description longer than the page's 30 letters scrolls along its line (put_ticker_y:

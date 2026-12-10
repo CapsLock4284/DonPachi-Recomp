@@ -13,6 +13,12 @@ full, so no label or value may run into another.
       (menu.c item_help); a description longer than the page's 30 letters scrolls along its line (put_ticker_y:
       28 letters at a time, a letter every 6 frames, 75 frames' pause at each end). Only ESP Ra.De. has such (4, up
       to 33 letters); DonPachi's and DoDonPachi's longest are 28. To see on the owner's PC
+- [x] **The EEPROM saved over with the ROM set's** (DonPachi Recomp #9, Chvddling; found 10-12-2026, all three games):
+      their donpachi.eeprom was the ROM set's own (000C FFFB, word 4 0000: not the home defaults' FFFF and C
+      FULL-AUTO), written that day. The one way it gets there: switch_version's failure (no ROM set for the version
+      chosen, or its drop window closed) calls program_switch(), which puts the ROM set's EEPROM on the board for the
+      reset, and returns without eeprom_open: the next EEPROM check (a second on) saved it over the player's file.
+      Now that branch reopens the player's EEPROM and high scores, as the switch that works does (main.c)
 - [x] **The crash log names the module** (Cave68kSDK #1, 10-12-2026, all three games): "crashed: ... (FILE+OFFSET)",
       the DLL's own name (it said "the program's" for any, and Enio-Perceval's crash was in a DLL at 00007FFF...);
       "window: exclusive full screen" and "renderer: making NAME (setting S)" logged before each is done

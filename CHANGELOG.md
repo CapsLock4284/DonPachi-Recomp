@@ -7,6 +7,10 @@ notes). The release zip carries this file as `CHANGES.txt`.
 ## Unreleased
 
 ### Fixed
+- **Button C's rapid fire lost, and the test mode's settings** (Chvddling, #9): choosing a version whose ROM set
+  isn't there (NO JAPANESE ROM SET) put the arcade's factory EEPROM on the board and then saved it over yours, so C
+  BUTTON FULL-AUTO went off (and the difficulty and other test mode settings back to the factory's). Now your own
+  EEPROM and high scores are put back.
 - **The log names where a crash happened**: the file (the program, SDL2.dll, or a graphics driver's or Windows'
   DLL) and the place in it; before, every crash was called "the program's", even one in a driver. And the start's
   steps are logged before they're taken (the exclusive full screen, the renderer being made), so a start that

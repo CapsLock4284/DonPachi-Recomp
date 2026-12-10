@@ -1376,7 +1376,15 @@ static const char *item_help(int item)
 		return text;
 	}
 	if (item >= ITEM_ACHIEVEMENT && item < ITEM_STAT)
-		return "EARNED IN ARCADE GAMES ONLY: NOT IN TRAINING, OR A GAME WITH A CHEAT OR A LOADED SAVE STATE.";
+	{
+		/* what it asks for and when it was earned (the HELP gadget's: the page's line may be scrolled), then the rule */
+		static char text[320];
+		const char *const date = achievements_date(item - ITEM_ACHIEVEMENT);
+
+		snprintf(text, sizeof(text), "%s. %s%s. " "EARNED IN ARCADE GAMES ONLY: NOT IN TRAINING, OR A GAME WITH A CHEAT OR A LOADED SAVE STATE.", achievements_text(item - ITEM_ACHIEVEMENT),
+			date ? "EARNED " : "NOT YET EARNED", date ? date : "");
+		return text;
+	}
 	if (is_stat(item))
 		return "TOTALS FROM EVERY ARCADE GAME YOU HAVE PLAYED. KEPT IN DONPACHI.STATS BESIDE THE GAME.";
 	if (is_replay(item))
@@ -1877,12 +1885,15 @@ static int pad_direction(void)
 	return NAV_NONE;
 }
 
+static unsigned ticker_frames;    /* menu_tick's count: a long line scrolls with it (put_ticker_y) */
+
 void menu_tick(void)
 {
 	int direction;
 
 	if (!open)
 		return;
+	ticker_frames++;
 	blink++;
 	{
 		/* the SOUND page's example stops as its entry is left (another entry, page or the menu closed) */
@@ -2033,6 +2044,41 @@ static void put_centre_y(uint32_t *out, int y, const char *text, uint32_t colour
 {
 	for (int x = (PICTURE_W - (int)strlen(text) * 8) / 2; *text; text++, x += 8)
 		put_glyph(out, x, y, *text, colour, 1);
+}
+
+/* A line too long for the picture (an achievement's description: DoDonPachi Recomp issue #13): COLUMNS - 2 of its
+   letters at a time, from its start for a moment, then on a letter every TICKER_STEP frames to its end, a moment there,
+   and from the start again. A line that fits is centred, as put_centre_y */
+#define TICKER_STEP 6
+#define TICKER_HOLD 75
+
+static const char *ticker_text;    /* the line scrolled: ticker_frames counts from when it was first shown */
+
+static void put_ticker_y(uint32_t *out, int y, const char *text, uint32_t colour)
+{
+	const int length = (int)strlen(text), shown = COLUMNS - 2;
+	char window[COLUMNS + 1];
+	int offset;
+
+	if (length <= COLUMNS)
+	{
+		put_centre_y(out, y, text, colour);
+		return;
+	}
+	if (text != ticker_text)
+	{
+		ticker_text = text;
+		ticker_frames = 0;
+	}
+	{
+		const unsigned steps = (unsigned)(length - shown);
+		const unsigned at = ticker_frames % (2u * TICKER_HOLD + steps * TICKER_STEP);
+
+		offset = at < TICKER_HOLD ? 0 : at >= TICKER_HOLD + steps * TICKER_STEP ? (int)steps
+			: (int)((at - TICKER_HOLD) / TICKER_STEP);
+	}
+	snprintf(window, sizeof(window), "%.*s", shown, text + offset);
+	put_centre_y(out, y, window, colour);
 }
 
 static void put_centre(uint32_t *out, int row, const char *text, uint32_t colour)
@@ -2467,7 +2513,7 @@ static void draw_achievements(uint32_t *out)
 		const char *const date = achievements_date(index);
 		const int y = (PANEL_TOP + 4) * 8 + ACHIEVEMENT_ROWS * 12 + 6;
 
-		put_text_y(out, (COLUMNS - (int)strlen(achievements_text(index))) / 2, y, achievements_text(index), CYAN);
+		put_ticker_y(out, y, achievements_text(index), CYAN);
 		if (date)
 			snprintf(line, sizeof(line), "EARNED %s", date);
 		else

@@ -8,6 +8,14 @@ In this order; each goes to all three games (DonPachi, DoDonPachi, ESP Ra.De.): 
 in Cave68kSDK's port kit and drawing, the inputs in each port. New menu entries kept short: the menus are getting
 full, so no label or value may run into another.
 
+- [x] **The achievements' descriptions** (DoDonPachi Recomp #13, LumenCrest, 09-12-2026; done 10-12-2026, all three
+      games): the HELP gadget shows the chosen achievement's description, when it was earned, then the rule
+      (menu.c item_help); a description longer than the page's 30 letters scrolls along its line (put_ticker_y:
+      28 letters at a time, a letter every 6 frames, 75 frames' pause at each end). Only ESP Ra.De. has such (4, up
+      to 33 letters); DonPachi's and DoDonPachi's longest are 28. To see on the owner's PC
+- [x] **The crash log names the module** (Cave68kSDK #1, 10-12-2026, all three games): "crashed: ... (FILE+OFFSET)",
+      the DLL's own name (it said "the program's" for any, and Enio-Perceval's crash was in a DLL at 00007FFF...);
+      "window: exclusive full screen" and "renderer: making NAME (setting S)" logged before each is done
 - [x] **The CRT's curve on its own** (DonPachi Recomp #6, Saul-Santana): GRAPHICS > CRT CURVE (AS CRT, FLAT,
       then 10-100%) beside CRT, so FULL's lines, stripes and glow can be had on a flat screen; by default the curve its
       CRT level has now (Cave68kSDK `port/crt.c`: crt_set_curve). DonPachi's tried and pushed by the owner

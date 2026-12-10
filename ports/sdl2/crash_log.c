@@ -194,11 +194,19 @@ static LONG WINAPI crashed(EXCEPTION_POINTERS *info)
 {
 	const void *const at = info->ExceptionRecord->ExceptionAddress;
 	HMODULE module = NULL;
+	char name[MAX_PATH] = "?";
+	const char *file = name;
 
+	/* (where it crashed: the program or SDL2.dll, or a driver's DLL by its name: Cave68kSDK #1's crash was in one of
+	   Windows' or a graphics driver's, at 00007FFF..., which this used to call the program's) */
 	GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
 		(LPCSTR)at, &module);
-	fprintf(stderr, "crashed: exception %08lX at %p (the program's +%llX)\n",
-		(unsigned long)info->ExceptionRecord->ExceptionCode, at,
+	if (module && GetModuleFileNameA(module, name, sizeof(name)) > 0)
+		for (const char *c = name; *c; c++)
+			if (*c == '\\' || *c == '/')
+				file = c + 1;
+	fprintf(stderr, "crashed: exception %08lX at %p (%s+%llX)\n",
+		(unsigned long)info->ExceptionRecord->ExceptionCode, at, file,
 		module ? (unsigned long long)((const char *)at - (const char *)module) : 0ull);
 	write_crash();
 	return EXCEPTION_CONTINUE_SEARCH;    /* (Windows then ends the program as before) */

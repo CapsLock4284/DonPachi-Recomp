@@ -4,6 +4,19 @@ What has changed in each release of DonPachi Recomp, newest first. Changes made 
 **Unreleased**; when a release is made, that section becomes its version (and is pasted into the GitHub release's
 notes). The release zip carries this file as `CHANGES.txt`.
 
+## Unreleased
+
+### Fixed
+- **The log names where a crash happened**: the file (the program, SDL2.dll, or a graphics driver's or Windows'
+  DLL) and the place in it; before, every crash was called "the program's", even one in a driver. And the start's
+  steps are logged before they're taken (the exclusive full screen, the renderer being made), so a start that
+  crashes on an old card's driver shows which step it was (Cave68kSDK #1).
+
+### Added
+- **The achievements' descriptions in the HELP gadget**: with an achievement chosen on the ACHIEVEMENTS page, the
+  side panel's HELP shows what it asks for and when it was earned (LumenCrest's idea, DoDonPachi Recomp #13), and a
+  description too long for the page's line scrolls along it.
+
 ## v0.19.1 (2026-12-09)
 
 ### Fixed

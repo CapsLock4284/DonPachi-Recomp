@@ -2278,7 +2278,7 @@ int main(int argc, char **argv)
 		if (base)
 		{
 			updater_cleanup(base);
-#ifdef DONPACHI_VERSION
+#if defined(DONPACHI_VERSION) && !defined(__APPLE__)
 			if (options.check_updates)
 				updater_check(base, UPDATE_REPOSITORY, UPDATE_PACKAGE, DONPACHI_VERSION);
 #endif

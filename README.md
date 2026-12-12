@@ -5,7 +5,7 @@
 *A huge thank you to [cheviman](https://github.com/cheviman), author of
 [arcade-decomp](https://github.com/cheviman/arcade-decomp): without it, this project would never have started.*
 
-A native Windows and Linux port of Cave's 1995 arcade shooter **DonPachi** (US version), made by decompiling the
+A native Windows, Linux and macOS (Apple Silicon) port of Cave's 1995 arcade shooter **DonPachi** (US version), made by decompiling the
 arcade board's 68000 program into C and running it on a model of the Cave hardware. No emulator: the game's own logic
 runs natively, frame for frame the same as the arcade original.
 
@@ -49,6 +49,9 @@ It's on by default. GAME OPTIONS > SLOWDOWN turns it off if you'd rather play at
 
 ## Download and play
 
+For macOS, build the local ARM64 application from source using the [macOS instructions](macos/README.md).
+The published Windows and Linux downloads are unchanged.
+
 1. Get the latest release from [**Releases**](https://github.com/CapsLock4284/DonPachi-Recomp/releases/latest):
    `DonPachi-x.y.z-win64.zip` for Windows, `DonPachi-x.y.z-linux-x64.tar.gz` for Linux.
 2. **Windows:** unzip it somewhere you can write to (not inside *Program Files*) and run `donpachi.exe`.
@@ -57,7 +60,7 @@ It's on by default. GAME OPTIONS > SLOWDOWN turns it off if you'd rather play at
    (`sudo apt install libsdl2-2.0-0` on Debian/Ubuntu, `libsdl2-compat` on Ubuntu 25.10 and later, `dnf install SDL2`
    on Fedora, `pacman -S sdl2` on Arch, if it isn't there already).
 3. On the first run a window asks for the ROM set: drag `donpachi.zip` onto it. The game extracts what it needs once
-   (`donpachi_usa.dat`, beside the program); after that the .zip isn't needed. Merged and non-merged MAME sets both work.
+   (`donpachi_usa.dat`, beside the program on Windows/Linux, or in Application Support on macOS); after that the .zip isn't needed. Merged and non-merged MAME sets both work.
 
 **The Japanese version:** VERSION on the main menu switches to the original Japanese release (MAME's `donpachij`,
 Ver. 1.01, with its smaller hitbox). Its data is taken on the first run with the US one when the set is there: a
@@ -202,6 +205,10 @@ cmake --build build/linux -j                                       # build/bin-l
 `tools\make_release.ps1` (Windows) and `tools/make_release.sh` (Linux) package a release (an allow list of files,
 checked for anything from the ROM before it's packed). `tools/make_appimage.sh` can make a Linux AppImage (SDL2 built
 from source inside it; not part of the releases for now).
+
+**macOS (Apple Silicon) needs:** Xcode Command Line Tools, Git, Python 3.10+, CMake, Ninja, Homebrew's SDL2
+compatibility library and SDL3. See [macOS build and test instructions](macos/README.md) for a native ARM64 .app
+with the Metal renderer and bundled SDL libraries.
 
 ### Playtest: the whole game, by itself
 

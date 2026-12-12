@@ -7,6 +7,7 @@
  *    license:BSD-3-Clause
  */
 #include "pads.h"
+#include "paths.h"
 
 #include "cave/machine.h"
 
@@ -24,6 +25,11 @@ void pads_load_mappings(const char *folder)
 
 	snprintf(path, sizeof(path), "%sgamecontrollerdb.txt", folder);
 	added = SDL_GameControllerAddMappingsFromFile(path);
+	if (added < 0)
+	{
+		paths_find("gamecontrollerdb.txt", path, sizeof(path));
+		added = SDL_GameControllerAddMappingsFromFile(path);
+	}
 	if (added >= 0)
 		fprintf(stderr, "gamepads: %d layouts from %s\n", added, path);
 }

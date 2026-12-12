@@ -1,0 +1,17 @@
+diff --git a/port/paths.c b/port/paths.c
+index e6b58a6..25b2eb3 100644
+--- a/port/paths.c
++++ b/port/paths.c
+@@ -69,7 +69,12 @@ const char *paths_folder(void)
+ 		char *const base = program_folder();    /* (the program's folder, with its separator) */
+ 
+ 		found = true;
++#ifdef __APPLE__
++		/* macOS app bundles must remain read-only after signing. */
++		if (false)
++#else
+ 		if (base && can_write(base))
++#endif
+ 			snprintf(folder, sizeof(folder), "%s", base);
+ 		else
+ 		{

@@ -6,14 +6,10 @@ cd "$(dirname "$0")/.."
 [[ $(uname -s) == Darwin && $(uname -m) == arm64 ]] || { echo 'Run on Apple Silicon macOS.' >&2; exit 1; }
 root="$PWD"
 git submodule update --init --recursive
-if ! git -C runtime apply --reverse --check "$root/macos/video-neon.patch" 2>/dev/null; then
-  git -C runtime apply --check "$root/macos/video-neon.patch"
-  git -C runtime apply "$root/macos/video-neon.patch"
-fi
 mkdir -p build
 out="$(mktemp -d "$root/build/neon-test.XXXXXX")"
 flags=(-O3 -DNDEBUG -arch arm64 -std=gnu11 -I runtime/include -I runtime/src)
-clang "${flags[@]}" -DCAVE_DISABLE_MAC_NEON \
+clang "${flags[@]}" -DCAVE_DISABLE_NEON \
   -Dvideo_set_dim=baseline_video_set_dim \
   -Dvideo_draw=baseline_video_draw \
   -Dvideo_draw_planes=baseline_video_draw_planes \

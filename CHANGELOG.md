@@ -4,6 +4,18 @@ What has changed in each release of DonPachi Recomp, newest first. Changes made 
 **Unreleased**; when a release is made, that section becomes its version (and is pasted into the GitHub release's
 notes). The release zip carries this file as `CHANGES.txt`.
 
+## Unreleased
+
+### Added
+- **macOS on Apple Silicon** (RetroShopPT, #11): `macos/build.sh` builds a native ARM64 `DonPachi.app` from the
+  source and your own ROM set (Homebrew's SDL2 compatibility library and SDL3 inside it, Metal drawing, signed for
+  your own Mac), with `macos/README.md` for how. The game's files go to `~/Library/Application Support/DonPachi/`,
+  as a signed app can't be written to, and the Windows and Linux update check is off on macOS. Built from source
+  for now: no macOS download yet.
+- **A faster picture on 64-bit ARM** (RetroShopPT, #11): the layers are put together four pixels at a time with
+  NEON (about 4.8 times faster on an M1 Pro, the same picture). Both are Cave68kSDK's now (the `runtime` submodule),
+  so the other games have them too; `macos/test-neon.sh` checks it against the plain loop and times it.
+
 ## v0.19.2 (2026-12-10)
 
 ### Fixed

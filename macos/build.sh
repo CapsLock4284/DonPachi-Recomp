@@ -24,18 +24,7 @@ VERSION="$(sed -n 's/^project(donpachi VERSION \([0-9][0-9.]*\) LANGUAGES C).*/\
 
 "$PYTHON" -c 'import sys; assert sys.version_info >= (3,10), "Python 3.10+ required"'
 git submodule update --init --recursive
-if git -C runtime apply --reverse --check "$ROOT/macos/runtime.patch" 2>/dev/null; then
-  echo 'macOS runtime patch already applied.'
-else
-  git -C runtime apply --check "$ROOT/macos/runtime.patch"
-  git -C runtime apply "$ROOT/macos/runtime.patch"
-fi
-if git -C runtime apply --reverse --check "$ROOT/macos/video-neon.patch" 2>/dev/null; then
-  echo 'ARM64 NEON video patch already applied.'
-else
-  git -C runtime apply --check "$ROOT/macos/video-neon.patch"
-  git -C runtime apply "$ROOT/macos/video-neon.patch"
-fi
+# (the app's files outside the bundle, and the NEON compositor, are Cave68kSDK's own: nothing to patch)
 mkdir -p rom
 if [[ -f rom/donpachi.zip ]]; then
   cmp -s "$ROM" rom/donpachi.zip || { echo 'A different ROM already exists in rom/donpachi.zip; use a clean checkout.' >&2; exit 1; }

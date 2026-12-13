@@ -18,11 +18,11 @@ Supply your own US ROM set. The build translates the arcade program locally, the
 
 The bundle is signed ad hoc for local use, not notarized. The minimum macOS version is derived from the compiled executable and bundled libraries; the tested build requires macOS 27.2 or newer. No ROM, generated C, extracted game data or game executable is included in this repository.
 
-The Linux/Windows update check is disabled on macOS until there is an appropriate macOS update package. The two patches in this directory are applied to the pinned Cave68kSDK submodule by the build script; they can be moved into the SDK itself if desired.
+The Linux/Windows update check is disabled on macOS until there is an appropriate macOS update package. The app's files kept outside the bundle and the NEON compositor are part of Cave68kSDK (the `runtime` submodule), so every Cave Recomp port has them.
 
 ## ARM64 NEON
 
-The optional per-layer video compositor processes four packed pixels at a time with ARM NEON intrinsics. The existing scalar path is retained for other platforms and the remaining pixels. Game logic, timing, audio and the original rotation routine are unchanged.
+The per-layer video compositor (Cave68kSDK's `video_compose`) processes four packed pixels at a time with ARM NEON intrinsics on any 64-bit ARM build; `-DCAVE_DISABLE_NEON` leaves it out. The existing scalar path is retained for other platforms and the remaining pixels. Game logic, timing, audio and the original rotation routine are unchanged.
 
 Run the ROM-free composition regression test and benchmark on Apple Silicon:
 
